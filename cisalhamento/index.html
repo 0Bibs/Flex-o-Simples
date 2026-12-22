@@ -3,38 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flexo Simples — cortante e torção</title>
+<title>Flexão Simples — cortante e torção</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%231f6fc4'/><text x='16' y='23' font-size='17' font-family='Segoe UI,Arial' fill='white' text-anchor='middle'>FS</text></svg>">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#1f6fc4">
 <meta name="description" content="Cálculo de armadura transversal de cortante e torção em vigas de concreto armado, segundo a ABNT NBR 6118.">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/painel-cisalhamento.css">
 <script>/* aplica o tema antes de pintar, para a pagina nao piscar */try{var t=localStorage.getItem("flexo-simples-tema");document.documentElement.setAttribute("data-tema",t==="corporativo"?"corporativo":"classico")}catch(e){}</script>
 </head>
-<body>
+<body class="pagina-cisalhamento">
 
 <div class="janela">
 
   <header class="titulo-janela">
-    <span class="jicone">FS</span>
-    <span class="jtitulo">Cálculo de armadura transversal — cortante e torção</span>
-    <nav class="abas">
+    <div class="marca-app">
+      <span class="jicone">FS</span>
+      <div class="marca-txt">
+        <strong>Flexão Simples</strong>
+        <span class="jtitulo">Armadura transversal · cortante e torção</span>
+      </div>
+    </div>
+    <nav class="abas" aria-label="Ferramentas">
       <a href="../index.html">Flexão</a>
       <a href="index.html" class="ativa" aria-current="page">Cortante/Torção</a>
     </nav>
     <button type="button" class="bt-tema" id="btTema">Clássico</button>
-    <span class="jbotoes" aria-hidden="true">
-      <span class="jb jb-min"></span>
-      <span class="jb jb-max"></span>
-      <span class="jb jb-fec"></span>
-    </span>
   </header>
+
+  <nav class="barra-ferramentas" aria-label="Dados e resultados">
+    <span class="rotulo-barra">Cortante e torção</span>
+    <span class="espaco"></span>
+    <button type="button" id="btRecalcular">Recalcular <kbd>F9</kbd></button>
+    <button type="button" id="btExportarPainel" class="primario">Copiar resumo</button>
+  </nav>
 
   <div class="conteudo">
 
     <aside class="painel">
 
+      <div class="campo operacao"><label for="operacaoCis">Operação</label><select id="operacaoCis"><option value="dimensionar">Dimensionar espaçamento</option><option value="verificar">Verificar armadura adotada</option></select></div><output id="resumoAtendimento" aria-live="polite"></output>
+      <div class="campo operacao"><label for="unidadeEsforcos">Unidades</label><select id="unidadeEsforcos"><option value="kgf">kgf / kgf·m</option><option value="tf">tf / tf·m</option><option value="kn">kN / kN·m</option></select></div>
+      <div class="campo"><label for="gammaF">γ<sub>f</sub></label><input type="number" id="gammaF" value="1.4" step="0.05" min="0.01"></div>
       <div class="linha-norma">
         <label for="norma">Norma</label>
         <select id="norma">
@@ -51,7 +62,7 @@
 
       <section class="grupo aberto">
         <h2 class="cab"><span class="chev"></span>Materiais</h2>
-        <div class="corpo">
+        <div class="corpo grade-2">
           <div class="campo">
             <label for="fyk">f<sub>ywk</sub></label>
             <input type="number" id="fyk" value="500" step="10" min="1">
@@ -77,7 +88,7 @@
 
       <section class="grupo aberto">
         <h2 class="cab"><span class="chev"></span>Geometria</h2>
-        <div class="corpo">
+        <div class="corpo grade-2">
           <div class="campo campo-larga">
             <label for="bw">b<sub>w</sub></label>
             <input type="number" id="bw" value="40" step="1" min="1">
@@ -127,7 +138,7 @@
       </section>
 
       <section class="grupo aberto sem-linha so-v">
-        <h2 class="cab cab-azul">Força cortante (tf)</h2>
+        <h2 class="cab cab-azul">Força cortante (<span data-forca>kgf</span>)</h2>
         <div class="corpo">
           <div class="esforco-cab">
             <span>V<sub>Sd</sub></span><span>=</span><span>V<sub>Sk</sub></span>
@@ -138,13 +149,13 @@
             <span class="op">=</span>
             <input type="number" id="vsk" value="5.00" step="0.01">
             <span class="op">x</span>
-            <input type="number" id="gammaF" value="1.4" step="0.05" min="1">
+            <output id="gammaFV" class="saida-plana"></output>
           </div>
         </div>
       </section>
 
       <section class="grupo aberto sem-linha so-t">
-        <h2 class="cab cab-azul">Torção (tfm)</h2>
+        <h2 class="cab cab-azul">Torção (<span data-torque>kgf·m</span>)</h2>
         <div class="corpo">
           <div class="esforco-cab">
             <span>T<sub>Sd</sub></span><span>=</span><span>T<sub>Sk</sub></span>
@@ -173,7 +184,7 @@
           </div>
           <div class="campo campo-larga">
             <label for="aslEf">A<sub>sl,ef</sub></label>
-            <input type="number" id="aslEf" value="0" step="0.5" min="0">
+            <input type="number" id="aslEf" value="" placeholder="não informada" step="0.5" min="0">
             <span class="un">cm²</span>
           </div>
           <p class="nota">
@@ -186,7 +197,7 @@
 
       <section class="grupo aberto sem-cab">
         <h2 class="cab cab-simples">Estribos</h2>
-        <div class="corpo">
+        <div class="corpo grade-2">
           <div class="campo campo-larga">
             <label for="diamEstribo">Ø</label>
             <select id="diamEstribo"></select>
@@ -198,28 +209,24 @@
             <span class="un"></span>
           </div>
           <div class="campo campo-larga">
-            <label>s</label>
+            <label for="sAdotado">s adotado</label><input type="number" id="sAdotado" value="10" step="0.5" min="0.01"><span class="un">cm</span></div><div class="campo campo-larga"><label>s sugerido</label>
             <output id="outS" class="amarelo saida"></output>
             <span class="un">cm</span>
           </div>
         </div>
       </section>
 
-      <section class="grupo aberto">
-        <h2 class="cab"><span class="chev"></span>Identificação e exportação</h2>
+      <button type="button" class="botao" id="btDimensionarCis">Dimensionar espaçamento</button><button type="button" class="botao botao-sec" id="btVerificarCis">Verificar armadura × esforços</button><p class="nota">Editar s adotado ou Asl ativa a verificação. Duas casas na apresentação; precisão interna preservada. 10 N = 1 kgf.</p>
+      <section class="grupo aberto"><h2 class="cab"><span class="chev"></span>Identificação e exportação</h2>
         <div class="corpo">
-          <div class="campo campo-id">
-            <label for="idProjeto">Projeto</label>
-            <input type="text" id="idProjeto" maxlength="60" placeholder="nome do projeto">
-          </div>
           <div class="campo campo-id">
             <label for="idElemento">Elemento</label>
             <input type="text" id="idElemento" maxlength="60" placeholder="V1, P3…">
           </div>
           <div class="export-botoes">
             <button type="button" class="botao botao-mini" id="btBaixarImagem">Baixar imagem</button>
-            <button type="button" class="botao botao-mini" id="btCopiarImagem">Copiar imagem</button>
-          </div>
+            <button type="button" class="botao botao-mini" id="btCopiarImagem">Copiar resumo</button>
+          <button type="button" class="botao botao-mini" id="btRelatorioCompleto">Relatório completo</button></div>
           <p class="export-aviso" id="exportAviso" role="status"></p>
           <p class="nota">
             Gera um PNG da folha de resultados desta aba, com a identificação
@@ -231,8 +238,9 @@
     </aside>
 
     <main class="relatorio" id="relatorio"
-          data-descricao="Dimensionamento de armaduras transversais em concreto armado.">
-      <div class="faixa"><span class="marca">Flexo Simples</span></div>
+          data-layout="painel-cis" data-descricao="Dimensionamento e verificação de cortante e torção.">
+      <div id="painelCisalhamento"></div><div hidden>
+<div class="faixa"><span class="marca">Flexo Simples</span></div>
 
       <h1 id="titulo">Cortante</h1>
 
@@ -281,16 +289,27 @@
       <hr>
       <p class="rodape">
         Ferramenta livre de cálculo de armadura transversal segundo a ABNT NBR 6118.
-        Os resultados devem ser conferidos por profissional habilitado.
+        
       </p>
-    </main>
+</div>    </main>
 
   </div>
+
+  <footer class="barra-status">
+    <span id="statusEsq">Flexão Simples 1.2.0 / RV08 • resumo de cortante e torção</span>
+    <span id="statusSit" class="status-sit"></span>
+    <span class="espaco"></span>
+    <span id="statusDir">tf · tf·m · cm · MPa</span>
+  </footer>
 </div>
 
 <script src="../js/norma.js"></script>
 <script src="../js/cisalhamento.js"></script>
 <script src="../js/desenho-cisalhamento.js"></script>
+<script src="../js/entrada-flexao.js"></script>
+<script src="../js/verificacao-cisalhamento.js"></script>
+<script src="../js/resumo-horizontal.js"></script>
+<script src="../js/painel-cisalhamento.js"></script>
 <script src="../js/app-cisalhamento.js"></script>
 <script src="../js/exportar.js"></script>
 <script src="../js/tema.js"></script>
