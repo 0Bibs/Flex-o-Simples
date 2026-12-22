@@ -16,6 +16,15 @@
   function paraMotor(v, u) { return numero(v) / (unidade(u) === 'kgfm' ? 1000 : u === 'knm' ? FATOR : 1); }
   function doMotor(v, u) { return numero(v) * (unidade(u) === 'kgfm' ? 1000 : u === 'knm' ? FATOR : 1); }
   function converter(v, de, para) { return doMotor(paraMotor(v, de), para); }
+  /* Avisos dos motores saem com ponto decimal; na apresentacao usam virgula.
+     Numero de item da norma (14.6.4.3, "item 17.5") nao e decimal e fica igual. */
+  function decimais(t, fmt) {
+    return String(t).replace(/(ite(?:m|ns)\s+)?-?\d+(?:\.\d+)+/g, function (s, item) {
+      var p = s.split('.');
+      if (item || p.length !== 2) return s;
+      return p[1].length >= 3 ? fmt(Number(s)) : s.replace('.', ',');
+    });
+  }
   function rotulo(u) { return unidade(u) === 'kgfm' ? 'kgf·m' : u === 'knm' ? 'kN·m' : 'tf·m'; }
   function sincronizar(g, origem) {
     var h = numero(g.h), d = numero(g.d), dl = numero(g.dl);
@@ -30,6 +39,6 @@
       Math.abs(h - d - dl) <= 1e-8 * Math.max(1, h);
   }
   FS.EntradaFlexao = { FATOR: FATOR, numero: numero, paraMotor: paraMotor,
-    doMotor: doMotor, converter: converter, rotulo: rotulo,
+    doMotor: doMotor, converter: converter, rotulo: rotulo, decimais: decimais,
     sincronizar: sincronizar, coerente: coerente };
 })(typeof window !== 'undefined' ? window : globalThis);

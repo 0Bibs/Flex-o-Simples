@@ -27,9 +27,10 @@
   var estadoStatus={r:null};
   function pintaStatus(){var esq=$('statusEsq'),sit=$('statusSit'),dir=$('statusDir');if(!esq||!sit||!dir)return;
     var nome=String($('idElemento').value||'').trim(),a=estadoStatus.r?estadoStatus.r.atendimento:'ERRO',u=op().unidade;
-    esq.textContent='Flexão Simples 1.2.0 / RV08 • '+(nome?nome+' • ':'')+'resumo de cortante e torção';
+    esq.textContent='Flexão Simples 1.2.0 / RV09 • '+(nome?nome+' • ':'')+'resumo de cortante e torção';
     sit.textContent=a==='ATENDE'?'atende aos critérios':a==='NÃO ATENDE'?'não atende':a==='PENDENTE'?'verificação pendente':'dados inválidos';
     sit.setAttribute('data-situacao',a);
+    var g=estadoStatus.r&&estadoStatus.r.governante;if($('statusInd'))$('statusInd').textContent=g&&Number.isFinite(g.razao)?'D/C '+g.razao.toFixed(2).replace('.',',')+' · governa: '+g.nome.toLowerCase():'';
     dir.textContent=(u==='kgf'?'kgf · kgf·m':u==='kn'?'kN · kN·m':'tf · tf·m')+' · cm · MPa';}
   function invalidar(problemas){ultimo=null;estadoStatus={r:null};pintaStatus();$('relatorio').setAttribute('data-calculo-valido','false');P.atualizar(null,op(),problemas);$('resumoAtendimento').textContent='Entradas inválidas';$('outS').textContent='—';botoes(false);}
   function botoes(valido){['btBaixarImagem','btCopiarImagem','btBaixarSvg','btRelatorioCompleto','btExportarPainel'].forEach(function(id){if($(id))$(id).disabled=!valido;});}
@@ -48,7 +49,10 @@
   $('btDimensionarCis').addEventListener('click',function(){$('operacaoCis').value='dimensionar';calcular();});
   $('btVerificarCis').addEventListener('click',function(){$('operacaoCis').value='verificar';calcular();});
   $('idElemento').addEventListener('input',function(){P.atualizar(ultimo,op());pintaStatus();});$('unidadeEsforcos').addEventListener('change',pintaStatus);if($('btRecalcular'))$('btRecalcular').addEventListener('click',calcular);if($('btExportarPainel'))$('btExportarPainel').addEventListener('click',function(){window.FS.Exportar.copiar();});
-  document.addEventListener('keydown',function(ev){if(ev.key==='F9'){ev.preventDefault();calcular();}});
+  function focar(id){var alvo=$(id),g=alvo.closest('.grupo');if(g)g.classList.add('aberto');alvo.focus();alvo.scrollIntoView({block:'nearest'});}
+  function alvoEsforco(){return modo()==='TORCAO'?'tsd':'vsd';}
+  document.querySelectorAll('[data-foco]').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-foco');focar(id==='esforco'?alvoEsforco():id);});});
+  document.addEventListener('keydown',function(ev){var campos={F2:'bw',F3:'fck',F4:'diamEstribo',F5:alvoEsforco()};if(campos[ev.key]){ev.preventDefault();focar(campos[ev.key]);}if(ev.key==='F9'){ev.preventDefault();calcular();}});
   ['vsd','vsk','tsd','tsk'].forEach(function(id){set(id,valor(id)*fator(op().unidade));});unidadeAnterior=op().unidade;
   calcular();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){});});

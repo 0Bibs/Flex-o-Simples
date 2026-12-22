@@ -1,20 +1,20 @@
 /* ---------------------------------------------------------------------------
-   Flexão Simples — aba Cortante/Torção (RV08 · interface renovada)
+   Flexão Simples — aba Cortante/Torção (RV09 · bancada técnica)
    Usa os tokens de css/styles.css.
    --------------------------------------------------------------------------- */
 .pagina-cisalhamento .painel .botao { white-space: normal; }
-.pagina-cisalhamento .painel .botao:not(.botao-mini) + .botao:not(.botao-mini) { margin-top: 8px; }
+
 
 /* situação geral, logo abaixo da operação */
 #resumoAtendimento {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 40px;
+  gap: 8px;
+  min-height: 28px;
   height: auto;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border: 1.5px solid var(--borda-forte);
+  margin: 6px 12px 0;
+  padding: 3px 8px;
+  border: 1px solid var(--borda-forte);
   border-radius: var(--raio-s);
   background: var(--surf);
   color: var(--txt-2);
@@ -25,13 +25,13 @@
 }
 #resumoAtendimento:empty { display: none; }
 #resumoAtendimento::before {
-  flex: 0 0 22px;
+  flex: 0 0 16px;
   display: grid; place-items: center;
-  width: 22px; height: 22px;
-  border-radius: 50%;
+  width: 16px; height: 16px;
+  border-radius: var(--raio-s);
   background: var(--txt-3);
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 800;
   content: "i";
 }
@@ -42,7 +42,6 @@
 #resumoAtendimento[data-situacao="PENDENTE"] { background: var(--warn-bg); border-color: var(--warn-borda); color: var(--warn); }
 #resumoAtendimento[data-situacao="PENDENTE"]::before { content: "!"; background: var(--warn); }
 
-.pagina-cisalhamento .export-botoes #btCopiarImagem { order: -1; grid-column: 1 / -1; min-height: 38px; font-size: 13.5px; }
 .pagina-cisalhamento .export-botoes #btRelatorioCompleto { grid-column: 1 / -1; }
 
 #painelCisalhamento {

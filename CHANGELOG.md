@@ -1,3 +1,10 @@
+## RV09
+- Torção: `Asl` e `TRd4` corrigidos (tg/cotg trocados; afetava θ ≠ 45°).
+- `As,mín` passa a cobrir `Md,mín` com o d real (afetava d/h < 0,8).
+- `ηc` da NBR 6118:2023 acima de C40; `βx,lim` automático por classe (0,45 / 0,35).
+- Tela mais compacta: texto no tamanho da interface, campos em uma linha, condição, demanda e capacidade por critério.
+- Auditoria, contraprova e faixa validada em `auditoria/AUDITORIA-RV09.md`.
+
 ## RV05
 - Ícones dos títulos convertidos para versão vetorial embutida no SVG, garantindo exibição no painel e na exportação.
 - Tamanho, afastamento, opacidade e peso visual padronizados para presença discreta e legível.

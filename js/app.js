@@ -36,6 +36,18 @@
   }
   function dec(v, c) { return isFinite(v) ? v.toFixed(Math.min(c,2)).replace('.', ',') : '—'; }
 
+  /* βx,lim acompanha a classe do concreto (item 14.6.4.3: 0,45 até C50 e
+     0,35 acima) enquanto o usuário não digitar outro valor. Campo vazio volta
+     ao automático. */
+  var betaAuto = true;
+  function sincronizarBeta() {
+    var fck = val('fck');
+    if (betaAuto && fck > 0) set('betaXLim', window.FS.Norma.parametros(fck).betaXLim);
+    var n = $('notaBeta');
+    if (n) n.textContent = betaAuto ? 'Automático pela classe do concreto (item 14.6.4.3). Digite para alterar.' :
+      'Valor digitado. Apague o campo para voltar ao limite da norma.';
+  }
+
   /* ------------------------------------------------ leitura da interface */
   function secaoAtual() {
     return document.querySelector('input[name="secao"]:checked').value;
@@ -70,7 +82,7 @@
       Msd: Entrada.paraMotor($('msd').value.trim()?val('msd'):NaN, unidade()),
       As: areaAsAtual(),
       Asl: val('aslArea'),
-      betaXLim: val('betaXLim'),
+      betaXLim: betaAuto ? window.FS.Norma.parametros(val('fck')).betaXLim : val('betaXLim'),
       armaduraDupla: $('usarDupla').checked,
       usarArmaduraMinima: $('usarMin').checked
     };
@@ -172,26 +184,26 @@
      de esforcos e as advertencias; aqui ficam so os erros de entrada e a
      barra de estado no rodape da janela. */
   function ajustaNumeros(m) {
-    return String(m).replace(/(-?\d+)\.(\d+)/g, function (_, a, b) {
-      return b.length >= 3 ? dec(Number(a + '.' + b), 2) : a + ',' + b;
-    });
+    return window.FS.EntradaFlexao.decimais(m, function (v) { return dec(v, 2); });
   }
   function escreveFaixa(html) { var f = $('faixaResultado'); if (f) f.innerHTML = html; }
   var estadoStatus = {r: null, erros: []};
   function pintaStatus() {
     var esq = $('statusEsq'), sit = $('statusSit'), dir = $('statusDir');
     if (!esq || !sit || !dir) return;
-    var nome = String(($('idElemento') || {}).value || '').trim(), s = 'ERRO', txt = 'dados inválidos';
+    var nome = String(($('idElemento') || {}).value || '').trim(), s = 'ERRO', txt = 'dados inválidos', ind = '';
     if (estadoStatus.r) {
       try {
         var ev = window.FS.ResumoHorizontal.avaliarFlexao(estadoStatus.r, {norma: $('norma').value, unidade: unidade()});
         s = estadoStatus.r.modo === 'AS_MRD' ? 'CAPACIDADE' : ev.situacao;
         txt = s === 'ATENDE' ? 'atende aos critérios' : s === 'NÃO ATENDE' ? 'não atende' : s === 'CAPACIDADE' ? 'capacidade (sem demanda)' : 'verificação pendente';
+        if (Number.isFinite(ev.dc)) ind = 'D/C ' + dec(ev.dc, 2) + ' · governa: ' + String(ev.governante).toLowerCase();
       } catch (err) { s = 'ERRO'; txt = 'resumo indisponível'; }
     }
-    esq.textContent = 'Flexão Simples 1.2.0 / RV08 • ' + (nome ? nome + ' • ' : '') + 'resumo da seção';
+    esq.textContent = 'Flexão Simples 1.2.0 / RV09 • ' + (nome ? nome + ' • ' : '') + 'resumo da seção';
     sit.textContent = txt;
     sit.setAttribute('data-situacao', s);
+    escreveTexto('statusInd', ind);
     dir.textContent = rotuloMomento() + ' · cm · MPa';
   }
 
@@ -205,7 +217,7 @@
         erros.map(function (m) { return '<li>' + ajustaNumeros(m) + '</li>'; }).join('') + '</ul></div>');
       estadoStatus = {r: null, erros: erros}; pintaStatus();
       escreve('repAvisos', erros.map(function (m) {
-        return '<p class="aviso">' + String(m).replace(/(-?\d+)\.(\d{3,})/g,function(_,a,b){return dec(Number(a+'.'+b),2);}) + '</p>';
+        return '<p class="aviso">' + ajustaNumeros(m) + '</p>';
       }).join(''));
       return;
     }
@@ -215,12 +227,12 @@
     escreveFaixa('');
     estadoStatus = {r: r, erros: []}; pintaStatus();
     escreve('repAvisos', (r.avisos || []).map(function (m) {
-      return '<p class="aviso">' + m + '</p>';
+      return '<p class="aviso">' + ajustaNumeros(m) + '</p>';
     }).join(''));
 
     /* --- resultados --- */
-    escreve('repResultados', '<p>A<sub>s</sub> = ' + dec(r.As, 2) + ' cm2</p>' +
-      '<p>A<sub>s</sub>′ = ' + dec(r.Asl, 2) + ' cm2</p>' +
+    escreve('repResultados', '<p>A<sub>s</sub> = ' + dec(r.As, 2) + ' cm²</p>' +
+      '<p>A<sub>s</sub>′ = ' + dec(r.Asl, 2) + ' cm²</p>' +
       '<p>x = ' + dec(r.x, 1) + ' cm</p>' +
       '<p>β<sub>x</sub> = x/d = ' + dec(r.betaX, 2) + '</p>' +
       '<p>Domínio ' + r.dominio + '</p>');
@@ -229,8 +241,8 @@
     var usaMin = $('usarMin').checked;
     escreve('repArmadura',
       '<p>A<sub>s,' + (r.modo !== 'MSD_AS' ? 'informada' : 'calc') + '</sub> = ' + dec(r.asCalc, 2) + (r.modo !== 'MSD_AS' ? ' cm² — informada</p>' : ' cm² — do equilíbrio da seção</p>') +
-      '<p>A<sub>s,mín</sub> = ' + dec(r.asMin, 2) + ' cm² — ρ<sub>mín</sub> · A<sub>c</sub> = ' +
-        dec(r.rhoMin * 100, 3) + ' % · ' + dec(r.Ac, 0) + ' cm²' +
+      '<p>A<sub>s,mín</sub> = ' + dec(r.asMin, 2) + ' cm² — ' + (r.minGoverna === 'MdMin' ? 'armadura para M<sub>d,mín</sub> com o d real (a taxa da tabela daria ' + dec(r.rhoMinTab * r.Ac, 2) + ' cm²)' :
+        'ρ<sub>mín</sub> · A<sub>c</sub> = ' + dec(r.rhoMin * 100, 3) + ' % · ' + dec(r.Ac, 0) + ' cm²') +
         (usaMin ? '' : ' (não adotada)') + '</p>' +
       '<p>A<sub>s,' + (r.modo === 'AS_MRD' ? 'considerada' : 'adotada') + '</sub> = ' + dec(r.As, 2) + ' cm²' +
         (r.modo !== 'MSD_AS' ? ' — utilizada pelo motor' : (usaMin ? ' — máx(A<sub>s,calc</sub> ; A<sub>s,mín</sub>)' : ' = A<sub>s,calc</sub>')) +
@@ -263,7 +275,8 @@
       '<p>f<sub>yk</sub> = ' + num(r.fyk) + ' MPa (tipo ' + r.tipoAco + ')</p>' +
       '<p>γ<sub>c</sub> = ' + dec(r.gammaC, 2) + '</p>' +
       '<p>γ<sub>s</sub> = ' + dec(r.gammaS, 2) + '</p>' +
-      '<p>f<sub>ctk</sub> = ' + dec(r.fctkSup, 2) + ' MPa</p>');
+      (r.etaC < 1 ? '<p>η<sub>c</sub> = ' + dec(r.etaC, 2) + ' (item 8.2.10.1, só na edição de 2023)</p>' : '') +
+      '<p>f<sub>ctk,sup</sub> = ' + dec(r.fctkSup, 2) + ' MPa</p>');
 
     escreve('repEsforcos', r.modo==='AS_MSD'?'<p>MSd = '+dec(momento(r.MsdTfm),2)+' '+rotuloMomento()+'; MRd = '+dec(momento(r.MRdTfm),2)+' '+rotuloMomento()+'. Flexão: '+r.atendimentoFlexao+'.</p>':r.modo === 'AS_MRD'
       ? '<p>M<sub>Rd</sub> = ' + dec(momento(r.MRdTfm), 2) + ' ' + rotuloMomento() + '</p>' +
@@ -300,6 +313,9 @@
   }
 
   function ligar() {
+    $('betaXLim').addEventListener('input', function () {betaAuto = !$('betaXLim').value.trim(); if (!betaAuto) sincronizarBeta();});
+    $('betaXLim').addEventListener('blur', function () {if (betaAuto) {sincronizarBeta(); recalcular();}});
+    $('fck').addEventListener('input', sincronizarBeta);
     document.querySelector('.painel').addEventListener('input',function(ev){if(ev.target.id)delete valoresExatos[ev.target.id];},true);
     document.querySelectorAll('.painel input[type="number"]').forEach(function(input){input.addEventListener('blur',function(){if(input.value.trim()&&Number.isFinite(Entrada.numero(input.value)))set(input.id,val(input.id));});});
     $('operacao').addEventListener('change',recalcular);
@@ -401,6 +417,7 @@
 
   preencherBitolas();
   ligar();
+  sincronizarBeta();
   ['msd','msk'].forEach(function(id){set(id,Entrada.converter(val(id),'tfm',unidade()));});
   unidadeAnterior=unidade();
   document.querySelectorAll('[data-unidade-momento]').forEach(function(e){e.textContent=rotuloMomento();});

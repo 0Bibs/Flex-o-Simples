@@ -14,7 +14,7 @@
     'As′':['A′','s'], 'Rs′':['R′','s'], 'Md,mín':['M','d,mín'], 'fcd':['f','cd'], 'fyd':['f','yd'], 'εyd':['ε','yd'], 'εcu':['ε','cu'], 'εc2':['ε','c2'], 'As,adotada':['A','s,adotada'], 'As,considerada':['A','s,considerada'],
     'As,informada':['A','s,informada'], 'As,calc':['A','s,calc'], 'As,mín':['A','s,mín'],
     'As,máx':['A','s,máx'], 'As':['A','s'], 'Ac':['A','c'], 'bw':['b','w'], 'bf':['b','f'], 'hf':['h','f'],
-    'MRd':['M','Rd'], 'MSd':['M','Sd'], 'Msk':['M','sk'], 'γf':['γ','f'], 'γc':['γ','c'], 'γs':['γ','s'], 'αc':['α','c'],
+    'MRd':['M','Rd'], 'MSd':['M','Sd'], 'Msk':['M','sk'], 'γf':['γ','f'], 'γc':['γ','c'], 'γs':['γ','s'], 'αc':['α','c'], 'ηc':['η','c'],
     'βx,lim':['β','x,lim'], 'βx':['β','x'], 'ρmín':['ρ','mín'], 'εs':['ε','s'], 'εc':['ε','c'],
     'Rt,eq':['R','t,eq'], 'Rc':['R','c'], 'Rs':['R','s']};
   var RX_SIMBOLOS = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + Object.keys(SIMBOLOS).join('|') + ')(?=$|[^A-Za-zÀ-ÿ])', 'g');
@@ -41,6 +41,8 @@
     return '<text x="' + n(x) + '" y="' + n(y) + '" font-size="' + (tam || 19) +
       '" fill="' + (cor || COR.texto) + '"' + (atr || '') + '>' + matematico(t, tam || 19) + '</text>';
   }
+  /* contorno branco sob o rótulo: a linha do gráfico não corta o texto */
+  var HALO = ' paint-order="stroke" stroke="#fff" stroke-width="4" stroke-linejoin="round"';
   function linha(x, y, xx, yy, cor, atr) {
     return '<line x1="' + n(x) + '" y1="' + n(y) + '" x2="' + n(xx) + '" y2="' + n(yy) +
       '" stroke="' + (cor || COR.borda) + '" stroke-width="1.3"' + (atr || '') + '/>';
@@ -188,7 +190,7 @@
     var data=grid(rows,w-drawWidth-4,f,1,f*1.6),dy=Math.max(0,(draw.h-data.h)/2);
     return block(draw.svg+'<g transform="translate('+drawWidth+' '+dy+')">'+data.svg+'</g>',Math.max(draw.h,data.h+dy)+6);
   }
-  function materials(r,op,w,f){return grid([['fck',fmt(r.fck,0)+' MPa'],['fyk',fmt(r.fyk,0)+' MPa'],['Tipo',r.tipoAco],['fctk,sup',fmt(r.fctkSup)+' MPa'],['γc',fmt(r.gammaC)],['γs',fmt(r.gammaS)],['λ',fmt(r.lambda,3)],['αc',fmt(r.alphaC,3)]],w,f,2,op.compacto?f*1.35:undefined);}
+  function materials(r,op,w,f){var rows=[['fck',fmt(r.fck,0)+' MPa'],['fyk',fmt(r.fyk,0)+' MPa'],['Tipo',r.tipoAco],['fctk,sup',fmt(r.fctkSup)+' MPa'],['γc',fmt(r.gammaC)],['γs',fmt(r.gammaS)],['λ',fmt(r.lambda,3)],['αc',fmt(r.alphaC,3)]];if(r.etaC<1)rows.push(['ηc',fmt(r.etaC)]);return grid(rows,w,f,2,op.compacto?f*1.35:undefined);}
   function moment(v,op){return fmt(FS.EntradaFlexao.doMotor(v,op.unidade))+' '+FS.EntradaFlexao.rotulo(op.unidade);}
   function force(v,op){return fmt(v*(op.unidade==='kgfm'?100:1))+(op.unidade==='kgfm'?' kgf':' kN');}
   function loads(r,op,w,f){
@@ -239,7 +241,7 @@
     if(!op.compacto)parts.push(note(compareAreas(r),w,f));
     return stack(parts);
   }
-  function avisoFormatado(t){return String(t).replace(/(-?\d+)\.(\d{3,})/g,function(_,a,b){return fmt(Number(a+'.'+b));});}
+  function avisoFormatado(t){return FS.EntradaFlexao.decimais(t,fmt);}
   function checks(r,op,w,f){
     if(r.modo!=='AS_MSD')return block('',0);
     var parts=(r.verificacoes||[]).map(function(v){
@@ -284,7 +286,7 @@
       function dist(q,a,b){return Math.abs((b[0]-a[0])*(a[1]-q[1])-(a[0]-q[0])*(b[1]-a[1]))/Math.hypot(b[0]-a[0],b[1]-a[1]);}
       for(var iy=1;iy<20;iy++)for(var ix=1;ix<20;ix++){var yq=top+(yd-top)*iy/20,lq=at(A,O,yq),rq=at(A,B,yq),q=[lq+(rq-lq)*ix/20,yq],score=Math.min(dist(q,A,O),dist(q,A,B),yq-top,dist(q,activeTop,activeBottom));if(score>best[2])best=[q[0],q[1],score];}
       p[1]=best[0];p[2]=best[1]+f*.3;
-    }s+=texto(p[1],p[2],p[0],f*.9,COR.discreto,' text-anchor="middle"');});
+    }s+=texto(p[1],p[2],p[0],f*.9,COR.discreto,HALO+' text-anchor="middle"');});
     // 4a is a narrow wedge; a leader labels its actual interior without hiding it.
     var ya=yd+(bottom-yd)*.45,xa=(X(0)+at(B,H,ya))/2;
     s+=linha(xa,ya,xa+26,bottom+23,COR.traco)+texto(xa+28,bottom+f+25,'4a',f*.88,COR.discreto);
@@ -292,7 +294,7 @@
     var poles=[[A,'A',-10,18]];
     if(Math.hypot(B[0]-C[0],B[1]-C[1])<f*1.4)poles.push([B,'B/C',4,f*.9,'start']);
     else poles.push([B,'B',9,-5],[C,'C',8,-8]);
-    poles.forEach(function(p){s+='<circle cx="'+p[0][0]+'" cy="'+p[0][1]+'" r="2.5" fill="'+COR.traco+'"/>'+texto(p[0][0]+p[2],p[0][1]+p[3],p[1],f*.88,COR.traco,p[4]?' text-anchor="'+p[4]+'"':'');});
+    poles.forEach(function(p){s+='<circle cx="'+p[0][0]+'" cy="'+p[0][1]+'" r="2.5" fill="'+COR.traco+'"/>'+texto(p[0][0]+p[2],p[0][1]+p[3],p[1],f*.88,COR.traco,HALO+(p[4]?' text-anchor="'+p[4]+'"':''));});
     s+=texto(left,top-10,'−10‰',f*.88,COR.discreto)+texto(X(0)-6,top-10,'0',f*.88,COR.discreto,' text-anchor="end"')+texto(right,top-10,fmt(r.epsCu)+'‰',f*.88,COR.discreto,' text-anchor="end"');
     // Endpoint labels live outside the plot and have explicit leader lines.
     s+=linha(X(r.epsC),top,w*.58,top-26,COR.graficoAtivo)+texto(w*.58-5,top-28,'εc',f*.88,COR.graficoAtivo,' text-anchor="end"');
@@ -307,10 +309,10 @@
     s+=rect(16,top,w-32,bottom-top,COR.graficoFundo,COR.traco);
     s+=linha(16,top,w-16,top,COR.graficoEixo)+linha(16,yd,w-16,yd,COR.borda,' stroke-dasharray="2 4"');
     s+=linha(xe,top-4,xe,bottom+5,COR.traco)+linha(xe+r.epsC*ke,top,xe-r.epsS*ke,yd,COR.graficoAtivo,' style="stroke-width:2.3"');
-    if(yn>=top&&yn<=bottom){s+=linha(16,yn,w-16,yn,COR.traco,' stroke-dasharray="6 4"');s+=texto(18,Math.max(top+f+7,yn-5),'LN',f*.88,COR.traco);}
+    if(yn>=top&&yn<=bottom){s+=linha(16,yn,w-16,yn,COR.traco,' stroke-dasharray="6 4"');s+=texto(18,Math.max(top+f+7,yn-5),'LN',f*.88,COR.traco,HALO);}
     s+=linha(xs,top,xs,bottom,COR.traco)+rect(xs,top,w*.13,Math.max(0,Math.min(bottom,yb)-top),COR.concreto,COR.traco);
     var forceLen=w*.14,forceX=w*.82;
-    function arrow(value,y,color,label){if(Math.abs(value)<1e-10)return '';var end=forceX+(value>0?-forceLen:forceLen);return '<g class="resultante" data-forca="'+value+'" data-nivel="'+n(y)+'">'+linha(forceX,y,end,y,color,' style="stroke-width:2"')+'<path d="M'+end+' '+y+' l'+(end>forceX?-6:6)+' -3 v6 Z" fill="'+color+'"/>'+texto(label==='Rs′'?(forceX+end)/2:forceX,y+(label==='Rs′'?-7:16),label,f*.88,color,' text-anchor="middle"')+'</g>';}
+    function arrow(value,y,color,label){if(Math.abs(value)<1e-10)return '';var end=forceX+(value>0?-forceLen:forceLen);return '<g class="resultante" data-forca="'+value+'" data-nivel="'+n(y)+'">'+linha(forceX,y,end,y,color,' style="stroke-width:2"')+'<path d="M'+end+' '+y+' l'+(end>forceX?-6:6)+' -3 v6 Z" fill="'+color+'"/>'+(label==='Rs′'?texto((forceX+end)/2,Math.min(y,top)-6,label,f*.88,color,HALO+' text-anchor="middle"'):texto(forceX+(end>forceX?-7:7),y+f*.3,label,f*.88,color,HALO+(end>forceX?' text-anchor="end"':'')))+'</g>';}
     var special=r.secaoT&&r.y>r.hf;
     if(!special)s+=arrow(r.Rcc,(top+yb)/2,COR.traco,'Rc');
     s+=arrow(-(r.Rcc+r.Rsc),yd,COR.graficoAtivo,'Rt,eq');
@@ -396,8 +398,8 @@
     var end=note(conclusion,inner,f*.9);s+='<g transform="translate('+m+' '+y+')">'+end.svg+'</g>';y+=end.h+6;
     s+=linha(m,y,w-m,y);y+=4;
     if(op.compacto){var legend=note('h = d + d′; d′ efetivo simétrico. Distribuição ilustrativa, sem detalhamento. A: aço; B: concreto na face; C: compressão. Eixo vertical: ε = 0. Setas esquemáticas; Rt,eq por identidade.',inner,f*.92);s+='<g transform="translate('+m+' '+y+')">'+legend.svg+'</g>';y+=legend.h;}
-    var foot=note('Flexão Simples '+VERSAO+' · RV08 · Face comprimida no topo. Convenção legada: 10 N = 1 kgf; 1 tf·m = 10 kN·m.',inner,f*.88);s+='<g transform="translate('+m+' '+y+')">'+foot.svg+'</g>';y+=foot.h+5;
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+Math.ceil(y)+'" viewBox="0 0 '+w+' '+Math.ceil(y)+'" role="img" aria-label="'+(doc?'Memorial: dados, modelo e resultados':'Painel técnico de flexão simples')+'" data-versao="'+VERSAO+'" data-revisao="RV08"><style>text{font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums}</style>'+rect(0,0,w,y,'#fff')+s+'</svg>';
+    var foot=note('Flexão Simples '+VERSAO+' · RV09 · Face comprimida no topo. Convenção legada: 10 N = 1 kgf; 1 tf·m = 10 kN·m.',inner,f*.88);s+='<g transform="translate('+m+' '+y+')">'+foot.svg+'</g>';y+=foot.h+5;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+Math.ceil(y)+'" viewBox="0 0 '+w+' '+Math.ceil(y)+'" role="img" aria-label="'+(doc?'Memorial: dados, modelo e resultados':'Painel técnico de flexão simples')+'" data-versao="'+VERSAO+'" data-revisao="RV09"><style>text{font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums}</style>'+rect(0,0,w,y,'#fff')+s+'</svg>';
   }
   function opcoes(){function v(id){var e=document.getElementById(id);return e?e.value:'';}var radio=document.querySelector('input[name="modoAs"]:checked');return {elemento:v('idElemento'),norma:v('norma'),unidade:v('unidadeMomento')||'tfm',usarMin:document.getElementById('usarMin').checked,composicao:v('composicaoDocumento')||'compacta',modoAs:radio?radio.value:'area',nBarras:Number(v('nBarras')),diamBarras:Number(v('diamBarras')),diamEsp:Number(v('diamEsp')),espacamento:Number(v('espacamento'))};}
   function metricas(svg){var match=/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/.exec(svg);if(!match)return '';var w=+match[1],h=+match[2];return '16,5 × '+fmt(16.5*h/w,1)+' cm · 2.000 × '+Math.round(2000*h/w).toLocaleString('pt-BR')+' px';}
@@ -417,7 +419,13 @@
     if(!dialog.open)dialog.showModal();
   }
   function atualizar(r,erros){ultimo=r;ultimosErros=erros||[];var el=document.getElementById('painelResumo');if(el)el.innerHTML=r?resumoTela(r):montar(r,opcoes(),ultimosErros);atualizarMetricas();}
-  function resumoTela(r){try{return FS.ResumoHorizontal.flexao(r,opcoes());}catch(e){return montar(r,opcoes(),ultimosErros);}}
+  /* largura lógica da prancheta para o texto sair no corpo da interface (~14 px) */
+  function larguraTela(el){var w=el&&el.clientWidth;return w>820?Math.min(2000,Math.round(w/.82)):0;}
+  function observarLargura(el,redesenhar){
+    if(!el||typeof ResizeObserver==='undefined')return;var ultima=0;
+    new ResizeObserver(function(){var w=larguraTela(el);if(Math.abs(w-ultima)>8){ultima=w;redesenhar();}}).observe(el);
+  }
+  function resumoTela(r){try{return FS.ResumoHorizontal.flexao(r,Object.assign(opcoes(),{larguraTela:larguraTela(document.getElementById('painelResumo'))}));}catch(e){console.error('Resumo da flexão:',e);return montar(r,opcoes(),ultimosErros);}}
   function exportar(){if(!ultimo)throw new Error('Corrija as entradas antes de exportar.');return FS.ResumoHorizontal.flexao(ultimo,opcoes());}
   function graphic(fn,r){var part=fn(r,{},720,18);return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 '+part.h+'" style="font-family:Segoe UI,Arial,sans-serif">'+part.svg+'</svg>';}
 
@@ -429,14 +437,14 @@
   function relatorioCompleto(){
     if(!ultimo)throw new Error('Corrija as entradas antes de exportar.');
     var r=ultimo,op=opcoes();
-    var rows=[['fcd',fmt(r.fcd*10)+' MPa'],['fyd',fmt(r.fyd*10)+' MPa'],['fctm',fmt(r.fctm)+' MPa'],['fctk,inf',fmt(r.fctkInf)+' MPa'],['fctk,sup',fmt(r.fctkSup)+' MPa'],['εyd',fmt(r.epsYd)+' ‰'],['εc2',fmt(r.epsC2)+' ‰'],['εcu',fmt(r.epsCu)+' ‰'],['εs′',fmt(r.epsSl)+' ‰'],['σs′',fmt(r.sigmaSl*10)+' MPa'],['λ',fmt(r.lambda,3)],['αc',fmt(r.alphaC,3)],['W0',fmt(r.W0)+' cm³']];
+    var rows=[['fcd',fmt(r.fcd*10)+' MPa'],['fyd',fmt(r.fyd*10)+' MPa'],['fctm',fmt(r.fctm)+' MPa'],['fctk,inf',fmt(r.fctkInf)+' MPa'],['fctk,sup',fmt(r.fctkSup)+' MPa'],['εyd',fmt(r.epsYd)+' ‰'],['εc2',fmt(r.epsC2)+' ‰'],['εcu',fmt(r.epsCu)+' ‰'],['εs′',fmt(r.epsSl)+' ‰'],['σs′',fmt(r.sigmaSl*10)+' MPa'],['λ',fmt(r.lambda,3)],['αc',fmt(r.alphaC,3)],['ηc',fmt(r.etaC)],['W0',fmt(r.W0)+' cm³'],['As pela taxa da Tabela 17.3',fmt(r.rhoMinTab*r.Ac)+' cm²'],['As para Md,mín',fmt(r.asMdMin)+' cm²']];
     var extra=rows.map(function(a){return '<tr><th>'+esc(a[0])+'</th><td>'+esc(a[1])+'</td></tr>';}).join('');
     function component(title,fn){var part=fn(r,op,700,18.5);return '<section><h2>'+esc(title)+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 '+part.h+'" style="font-family:Segoe UI,Arial,sans-serif">'+part.svg+'</svg></section>';}
     var warning=(r.avisos||[]).map(function(a){return '<p>'+esc(avisoFormatado(a))+'</p>';}).join('');
-    return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Memória de cálculo — '+esc(op.elemento||'não informado')+'</title><style>body{font:10pt Segoe UI,Arial,sans-serif;color:#20252A;max-width:165mm;margin:12mm auto}svg{width:100%;height:auto}h1{font-size:14pt}h2{font-size:11pt;border-bottom:1px solid #AEB5BC;padding:5px 0}table{width:100%;border-collapse:collapse}th,td{padding:4px 8px;border-bottom:1px solid #aeb5bc;text-align:left}td{text-align:right}section{break-inside:avoid}p{line-height:1.4}@page{size:A4;margin:18mm 22.5mm}@media print{body{margin:0}button{display:none}}</style><button onclick="window.print()">Imprimir / salvar PDF</button><h1>Flexão simples · memória de cálculo</h1><p>ELEMENTO — '+esc(op.elemento||'não informado')+'</p><p>Modo: '+nomeModo(r)+' · Versão '+VERSAO+'</p><h2>Critérios / norma</h2><p>ABNT NBR 6118:'+esc(op.norma)+'. Conversão adotada: 10 N = 1 kgf; 1 tf·m = 10 kN·m. Face comprimida no topo; h = d + d′, afastamento efetivo simétrico. Limites e hipóteses do motor existente, sem atualização normativa nesta revisão.</p>'+component('Materiais e coeficientes',materials)+component('Geometria e armaduras informadas',section)+component('Carregamento / modo de cálculo',loads)+(avisoEstado(r)?'<p>'+esc(avisoEstado(r))+'</p>':'')+component('Modelo · domínios de deformação',domains)+component('Modelo · equilíbrio da seção',equilibrium)+'<h2>Parâmetros intermediários</h2><table>'+extra+'</table>'+component('Resultados da seção',response)+component('Síntese dos resultados',summary)+component('Armadura adotada · D/C e FS',indicesAdotada)+'<h2>Verificações e alcance</h2>'+(r.modo!=='AS_MRD'?component('Critérios avaliados',conferirAdotada):'')+warning+'<p>'+(r.modo==='AS_MSD'?'Verificações disponíveis: '+r.atendimentoSecao+'. MSd = '+moment(r.MsdTfm,op)+'; MRd = '+moment(r.MRdTfm,op)+'. Alcance restrito aos critérios listados; sem aprovação global.':r.modo==='AS_MRD'?'Sem demanda independente: relação demanda/capacidade e aprovação global não aplicáveis.':'Dimensionamento por momento solicitante. Os diagramas mostram o estado do dimensionamento; os quadros de D/C, FS e verificações usam a armadura efetivamente adotada.')+' Rt,eq = Rc + Rs′ é uma identidade, não verificação independente.</p>'+component('Solução adotada e limites de armadura',reinforcement)+'<h2>Conclusão</h2><p>'+(r.modo==='AS_MRD'?'Capacidade resistente MRd = '+moment(r.MRdTfm,op)+' para a armadura considerada As = '+fmt(r.As)+' cm². Não representa aprovação global da seção.':'Armadura adotada As = '+fmt(r.As)+' cm² e As′ = '+fmt(r.Asl)+' cm². Conferir limites, advertências e detalhamento.')+'</p><footer>NBR 6118:'+esc(op.norma)+' · Flexão Simples '+VERSAO+' · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
+    return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Memória de cálculo — '+esc(op.elemento||'não informado')+'</title><style>body{font:10pt Segoe UI,Arial,sans-serif;color:#20252A;max-width:165mm;margin:12mm auto}svg{width:100%;height:auto}h1{font-size:14pt}h2{font-size:11pt;border-bottom:1px solid #AEB5BC;padding:5px 0}table{width:100%;border-collapse:collapse}th,td{padding:4px 8px;border-bottom:1px solid #aeb5bc;text-align:left}td{text-align:right}section{break-inside:avoid}p{line-height:1.4}@page{size:A4;margin:18mm 22.5mm}@media print{body{margin:0}button{display:none}}</style><button onclick="window.print()">Imprimir / salvar PDF</button><h1>Flexão simples · memória de cálculo</h1><p>ELEMENTO — '+esc(op.elemento||'não informado')+'</p><p>Modo: '+nomeModo(r)+' · Versão '+VERSAO+'</p><h2>Critérios / norma</h2><p>ABNT NBR 6118:'+esc(op.norma)+'. Conversão adotada: 10 N = 1 kgf; 1 tf·m = 10 kN·m. Face comprimida no topo; h = d + d′, afastamento efetivo simétrico. '+(r.etaC<1?'Tensão no bloco: αc·ηc·fcd, com ηc = (40/fck)^(1/3) = '+fmt(r.etaC)+' (item 8.2.10.1). ':'')+'As,mín = maior entre a taxa da Tabela 17.3 e a armadura para Md,mín com o d real (item 17.3.5.2.1): governa '+(r.minGoverna==='MdMin'?'Md,mín':'a taxa')+'.</p>'+component('Materiais e coeficientes',materials)+component('Geometria e armaduras informadas',section)+component('Carregamento / modo de cálculo',loads)+(avisoEstado(r)?'<p>'+esc(avisoEstado(r))+'</p>':'')+component('Modelo · domínios de deformação',domains)+component('Modelo · equilíbrio da seção',equilibrium)+'<h2>Parâmetros intermediários</h2><table>'+extra+'</table>'+component('Resultados da seção',response)+component('Síntese dos resultados',summary)+component('Armadura adotada · D/C e FS',indicesAdotada)+'<h2>Verificações e alcance</h2>'+(r.modo!=='AS_MRD'?component('Critérios avaliados',conferirAdotada):'')+warning+'<p>'+(r.modo==='AS_MSD'?'Verificações disponíveis: '+r.atendimentoSecao+'. MSd = '+moment(r.MsdTfm,op)+'; MRd = '+moment(r.MRdTfm,op)+'. Alcance restrito aos critérios listados; sem aprovação global.':r.modo==='AS_MRD'?'Sem demanda independente: relação demanda/capacidade e aprovação global não aplicáveis.':'Dimensionamento por momento solicitante. Os diagramas mostram o estado do dimensionamento; os quadros de D/C, FS e verificações usam a armadura efetivamente adotada.')+' Rt,eq = Rc + Rs′ é uma identidade, não verificação independente.</p>'+component('Solução adotada e limites de armadura',reinforcement)+'<h2>Conclusão</h2><p>'+(r.modo==='AS_MRD'?'Capacidade resistente MRd = '+moment(r.MRdTfm,op)+' para a armadura considerada As = '+fmt(r.As)+' cm². Não representa aprovação global da seção.':'Armadura adotada As = '+fmt(r.As)+' cm² e As′ = '+fmt(r.Asl)+' cm². Conferir limites, advertências e detalhamento.')+'</p><footer>NBR 6118:'+esc(op.norma)+' · Flexão Simples '+VERSAO+' · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
 
   }
-  FS.PainelFlexao={montar:montar,ordenarAreas:ordenarAreas,compareAreas:compareAreas,nomeModo:nomeModo,relatorioCompleto:relatorioCompleto,geometria:function(r,o){return section(r,o||{},320,13).svg;},dominios:function(r){return graphic(domains,r);},equilibrio:function(r){return graphic(equilibrium,r);},atualizar:atualizar,exportar:exportar,quebrar:quebrar,LARGURA:1000};
+  FS.PainelFlexao={larguraTela:larguraTela,observarLargura:observarLargura,montar:montar,ordenarAreas:ordenarAreas,compareAreas:compareAreas,nomeModo:nomeModo,relatorioCompleto:relatorioCompleto,geometria:function(r,o){return section(r,o||{},320,13).svg;},dominios:function(r){return graphic(domains,r);},equilibrio:function(r){return graphic(equilibrium,r);},atualizar:atualizar,exportar:exportar,quebrar:quebrar,LARGURA:1000};
   if(typeof document!=='undefined'){var id=document.getElementById('idElemento');if(id)id.addEventListener('input',function(){atualizar(ultimo,ultimosErros);});}
   if(typeof document!=='undefined'){
     function conectarPrevia(){
@@ -445,6 +453,7 @@
       if(open)open.addEventListener('click',abrirPrevia);
       if(close)close.addEventListener('click',function(){document.getElementById('previaDocumento').close();});
       atualizarMetricas();
+      observarLargura(document.getElementById('painelResumo'),function(){if(ultimo)document.getElementById('painelResumo').innerHTML=resumoTela(ultimo);});
     }
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',conectarPrevia);else conectarPrevia();
   }
