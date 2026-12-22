@@ -144,7 +144,7 @@ test('armadura minima governa em viga pouco solicitada', () => {
   assert.ok(Math.abs(r.asMin - 0.0015 * 20 * 49) < 1e-6, `As,min = ${r.asMin}`);
   assert.strictEqual(r.As, r.asMin);
   assert.ok(r.asCalc < r.asMin);
-  assert.ok(r.avisos.some((a) => a.includes('minima')));
+  assert.ok(r.avisos.some((a) => a.includes('mínima')));
 });
 
 test('diagrama do aco tipo B desloca o patamar de escoamento', () => {

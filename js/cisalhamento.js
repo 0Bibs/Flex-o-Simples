@@ -133,7 +133,10 @@
 
     /* armadura transversal (1 ramo) e longitudinal (por metro de perimetro) */
     var a90 = Tsd / (2 * Ae * m.fywd * cotg(theta));       /* cm2/cm, 1 ramo */
-    var asl = (Tsd * Math.tan(theta)) / (2 * Ae * m.fywd); /* cm2/cm de perimetro */
+    /* a biela inclinada empurra a trelica na direcao do eixo com q.cotg(theta)
+       por unidade de perimetro (q = Tsd/2Ae): quanto mais abatida a biela,
+       MAIS armadura longitudinal. Item 17.5.1.6: Tsd = (Asl/ue).2Ae.fywd.tg */
+    var asl = (Tsd * cotg(theta)) / (2 * Ae * m.fywd);     /* cm2/cm de perimetro */
 
     /* minimos - item 17.5.1.2, com a largura de referencia escolhida */
     var bRef = e.refMin === 'he' ? he : (e.refMin === 'bw' ? bw : bw / 2);
@@ -147,7 +150,7 @@
        (cm2/cm) devolvem o torque resistido, em kN.cm. Ficam separados
        porque TRd3 so pode ser fechado depois que o estribo e adotado. */
     var fatorT3 = 2 * Ae * m.fywd * cotg(theta);
-    var fatorT4 = (2 * Ae * m.fywd) / Math.tan(theta);
+    var fatorT4 = 2 * Ae * m.fywd * Math.tan(theta);
 
     /* TRd4 depende da armadura longitudinal que sera de fato detalhada, e
        nao da que o programa acabou de calcular — item 17.5.1.3. Sem esse

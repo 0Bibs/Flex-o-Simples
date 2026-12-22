@@ -7,7 +7,7 @@
     if(!Number.isFinite(e.As)||e.As<0||!Number.isFinite(e.Asl)||e.Asl<0)throw new Error('Informe as áreas adotadas, não negativas.');
     var r=FS.Flexao.verificar(e);
     r.modo='AS_MSD';r.MsdTfm=e.Msd;r.Msd=e.Msd*1000;r.MskTfm=e.Msd/e.gammaF;
-    var equilibrado=!(r.avisos||[]).some(function(a){return /possivel equilibrar/i.test(a);});
+    var equilibrado=!(r.avisos||[]).some(function(a){return /poss[ií]vel equilibrar/i.test(a);});
     function item(id,titulo,demanda,capacidade,unidade,criterio){
       var finito=Number.isFinite(demanda)&&Number.isFinite(capacidade);
       var atende=finito&&demanda<=capacidade+1e-10*Math.max(1,Math.abs(capacidade));

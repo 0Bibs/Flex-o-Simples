@@ -127,12 +127,14 @@ test('1.1: rasterizacao recusa dimensoes antes de tentar criar imagem', async ()
     await assert.rejects(E.paraBlob('<svg width="760" height="1200"></svg>',scale),/limite/);
   }
 });
-test('1.1: formulas dos tres modulos sao identicas ao commit base', () => {
+test('RV09: formulas dos tres modulos sao identicas as validadas na RV09', () => {
   // Hash Git de blob: prova de integridade da implementacao, nao de conformidade normativa.
+  // Gabarito trocado na RV09 junto com a validacao em test/rv09-motores.test.js e em
+  // auditoria/AUDITORIA-RV09.md (Asl de torcao, As,min com Md,min, eta_c e betax,lim).
   const expected={
-    'js/norma.js':'5e9fe9a88b9fe751d15dbf07cf99498b7acba8bb',
-    'js/flexao.js':'528b684452f39a0199cbf6662ce75be72548abf9',
-    'js/cisalhamento.js':'2d00aca2237b5cdd53abcb9dfb4fc01500677bf1'
+    'js/norma.js':'bde2f5c9dba8cb148bad69d0c58ea600b10fd68c',
+    'js/flexao.js':'60af4a880d4957f26cbf6ca072a1ec798d57bc6a',
+    'js/cisalhamento.js':'bd4d216917ff22035de0c2720888015aba61fba9'
   };
   for(const [file,hash] of Object.entries(expected)) {
     const data=fs.readFileSync(path.join(root,file));

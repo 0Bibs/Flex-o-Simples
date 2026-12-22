@@ -13,10 +13,19 @@
   /* 1 tf = 10 kN (convencao de engenharia adotada tambem pelo TQS) */
   var KN_POR_TF = 10;
 
+  /* Fator de fragilidade do concreto - NBR 6118:2023 item 8.2.10.1.
+     Nao existe na edicao de 2014. Multiplica fcd na tensao do bloco:
+     alphaC.etaC.fcd (item 17.2.2). Sem edicao informada vale a vigente. */
+  function etaC(fck, norma) {
+    if (String(norma) === '2014' || !(fck > 40)) return 1;
+    return Math.pow(40 / fck, 1 / 3);
+  }
+
   /* Parametros do diagrama parabola-retangulo / bloco retangular equivalente.
      NBR 6118 itens 8.2.10 e 17.2.2 */
-  function parametros(fck) {
+  function parametros(fck, norma) {
     var p = {};
+    p.etaC = etaC(fck, norma);
     if (fck <= 50) {
       p.lambda = 0.8;
       p.alphaC = 0.85;
@@ -47,7 +56,9 @@
      A tabela da norma deriva do momento minimo Md,min = 0,8.W0.fctk,sup
      com braco de alavanca 0,78.h, com piso de 0,15%.
      Reproduz a tabela para CA-50 / gc=1,4 / gs=1,15 e generaliza para
-     outros acos e coeficientes. */
+     outros acos e coeficientes. A tabela pressupoe d/h = 0,8: abaixo disso
+     o valor nao basta, e a armadura para Md,min tem de ser calculada com o
+     d real (ver armaduraLimite em flexao.js). */
   function rhoMin(fck, fyd_MPa) {
     var p = parametros(fck);
     var rho = 0.1709 * p.fctkSup / fyd_MPa;
@@ -58,6 +69,7 @@
     Es: Es,
     KN_POR_TF: KN_POR_TF,
     parametros: parametros,
+    etaC: etaC,
     rhoMin: rhoMin,
     /* conversoes */
     tfmParaKNcm: function (m) { return m * KN_POR_TF * 100; },

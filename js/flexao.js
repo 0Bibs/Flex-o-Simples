@@ -106,7 +106,7 @@
      armadura tracionada (nivel d). Trata secao retangular e T.
      --------------------------------------------------------------------- */
   function bloco(y, g, fcd, p) {
-    var sigma = p.alphaC * fcd;
+    var sigma = p.alphaC * p.etaC * fcd;
     y = Math.max(0, Math.min(y, g.h));
     var bw = g.bw, bf = g.secaoT ? g.bf : g.bw, hf = g.secaoT ? g.hf : 0;
     var Rcc, M;
@@ -125,7 +125,7 @@
   /* Inverso: altura y do bloco que produz o momento M (em relacao a As).
      Retorna null se a secao nao comporta o momento. */
   function alturaBloco(M, g, fcd, p) {
-    var sigma = p.alphaC * fcd;
+    var sigma = p.alphaC * p.etaC * fcd;
     var d = g.d, bw = g.bw;
     var bf = g.secaoT ? g.bf : g.bw, hf = g.secaoT ? g.hf : 0;
 
@@ -164,15 +164,35 @@
   /* ---------------------------------------------------------------------
      Armadura minima e maxima (NBR 6118 item 17.3.5)
      --------------------------------------------------------------------- */
-  function armaduraLimite(g, e, p, fyd) {
+  /* Modulo resistente da secao bruta, na borda tracionada (inferior) */
+  function moduloResistente(g) {
+    if (!g.secaoT) return (g.bw * g.h * g.h) / 6;
+    var bm = g.bf - g.bw, Am = bm * g.hf, Aa = g.bw * g.h;
+    var ym = g.h - g.hf / 2, ya = g.h / 2;                /* da borda inferior */
+    var yg = (Am * ym + Aa * ya) / (Am + Aa);
+    var I = (bm * Math.pow(g.hf, 3)) / 12 + Am * Math.pow(ym - yg, 2) +
+      (g.bw * Math.pow(g.h, 3)) / 12 + Aa * Math.pow(ya - yg, 2);
+    return I / yg;
+  }
+
+  /* As,min = maior entre a taxa da Tabela 17.3 e a armadura que resiste a
+     Md,min com o d real (item 17.3.5.2.1). A tabela pressupoe d/h = 0,8;
+     acima disso ela governa, abaixo governa o momento minimo. */
+  function armaduraLimite(g, e, p, fyd, fcd) {
     var Ac = g.secaoT ? g.bw * (g.h - g.hf) + g.bf * g.hf : g.bw * g.h;
-    var rho = Norma.rhoMin(e.fck, fyd * 10 /* kN/cm2 -> MPa */);
-    var W0 = (g.bw * g.h * g.h) / 6; /* modulo resistente da borda tracionada */
+    var rhoTab = Norma.rhoMin(e.fck, fyd * 10 /* kN/cm2 -> MPa */);
+    var W0 = moduloResistente(g);
     var MdMin = 0.8 * W0 * (p.fctkSup / 10);
+    var y = alturaBloco(MdMin, g, fcd, p);
+    var asMdMin = y === null ? 0 : bloco(y, g, fcd, p).Rcc / fyd;
+    var asMin = Math.max(rhoTab * Ac, asMdMin);
     return {
       Ac: Ac,
-      rhoMin: rho,
-      asMin: rho * Ac,
+      rhoMin: asMin / Ac,
+      rhoMinTab: rhoTab,
+      asMin: asMin,
+      asMdMin: asMdMin,
+      minGoverna: asMdMin > rhoTab * Ac ? 'MdMin' : 'tabela',
       asMax: 0.04 * Ac,
       MdMin: MdMin,
       W0: W0
@@ -183,7 +203,7 @@
      Normalizacao da entrada
      --------------------------------------------------------------------- */
   function preparar(e) {
-    var p = Norma.parametros(e.fck);
+    var p = Norma.parametros(e.fck, e.norma);
     var fcd = Norma.MPaParaKNcm2(e.fck) / e.gammaC;
     var fyd = Norma.MPaParaKNcm2(e.fyk) / e.gammaS;
     var aco = criarAco(e.tipoAco, fyd);
@@ -200,6 +220,16 @@
     return { p: p, fcd: fcd, fyd: fyd, aco: aco, g: g };
   }
 
+  /* O limite de x/d so pode ser superado com detalhamento especial que
+     confine o concreto comprimido (item 14.6.4.3): quem o adota e avisado. */
+  function avisarBetaX(betaXLim, p, e, avisos) {
+    if (betaXLim > p.betaXLim + 1e-9) {
+      avisos.push('βx,lim adotado = ' + betaXLim.toFixed(2) + ' supera o limite ' +
+        p.betaXLim.toFixed(2) + ' para C' + Math.round(e.fck) +
+        ' (NBR 6118 item 14.6.4.3): só é admissível com armadura de confinamento.');
+    }
+  }
+
   /* ---------------------------------------------------------------------
      DIMENSIONAMENTO: Msd -> As
      --------------------------------------------------------------------- */
@@ -208,9 +238,10 @@
     var p = c.p, g = c.g, fcd = c.fcd, fyd = c.fyd, aco = c.aco;
     var Msd = Norma.tfmParaKNcm(e.Msd);
     var avisos = [];
-    var lim = armaduraLimite(g, e, p, fyd);
+    var lim = armaduraLimite(g, e, p, fyd, fcd);
 
     var betaXLim = e.betaXLim > 0 ? e.betaXLim : p.betaXLim;
+    avisarBetaX(betaXLim, p, e, avisos);
     var xLim = betaXLim * g.d;
     var blocoLim = bloco(p.lambda * xLim, g, fcd, p);
     var MLim = blocoLim.M;
@@ -224,8 +255,8 @@
          quando a armadura dupla esta desativada: resolve mesmo assim e avisa. */
       y = alturaBloco(Msd, g, fcd, p);
       if (y === null) {
-        avisos.push('Secao insuficiente para o momento solicitante, mesmo com ' +
-          'armadura dupla: aumente a secao ou o f_ck.');
+        avisos.push('Seção insuficiente para o momento solicitante com armadura ' +
+          'simples: permita armadura dupla, aumente a seção ou o fck.');
         y = p.lambda * xLim;
       }
       x = y / p.lambda;
@@ -235,11 +266,11 @@
         As = Rcc / sigS;
       } else {
         As = Rcc / fyd;
-        avisos.push('A armadura nao esta tracionada: secao inadequada para flexao simples.');
+        avisos.push('A armadura não está tracionada: seção inadequada para flexão simples.');
       }
       if (x > xLim + 1e-9) {
         avisos.push('x/d = ' + (x / g.d).toFixed(3) + ' > ' + betaXLim.toFixed(2) +
-          ': necessaria armadura dupla ou aumento da secao ' +
+          ': necessária armadura dupla ou aumento da seção ' +
           '(NBR 6118 item 14.6.4.3).');
       }
     } else {
@@ -263,7 +294,7 @@
       } else {
         Asl = 0;
         As = Rcc / fyd;
-        avisos.push('Nao foi possivel equilibrar a secao com armadura dupla.');
+        avisos.push('Não foi possível equilibrar a seção com armadura dupla.');
       }
     }
 
@@ -271,11 +302,11 @@
     var asCalc = As;
     if (e.usarArmaduraMinima !== false && As < lim.asMin && Msd > 0) {
       As = lim.asMin;
-      avisos.push('Armadura minima governa: As,min = ' + lim.asMin.toFixed(2) + ' cm2.');
+      avisos.push('Armadura mínima governa: As,mín = ' + lim.asMin.toFixed(2) + ' cm².');
     }
     if (As + Asl > lim.asMax) {
-      avisos.push('As + As′ excede a armadura maxima de 4% da secao (' +
-        lim.asMax.toFixed(2) + ' cm2).');
+      avisos.push('As + As′ excede a armadura máxima de 4% da seção (' +
+        lim.asMax.toFixed(2) + ' cm²).');
     }
 
     var def2 = deformacoes(x, g, p);
@@ -294,8 +325,9 @@
     var p = c.p, g = c.g, fcd = c.fcd, fyd = c.fyd, aco = c.aco;
     var As = e.As, Asl = e.Asl || 0;
     var avisos = [];
-    var lim = armaduraLimite(g, e, p, fyd);
+    var lim = armaduraLimite(g, e, p, fyd, fcd);
     var betaXLim = e.betaXLim > 0 ? e.betaXLim : p.betaXLim;
+    avisarBetaX(betaXLim, p, e, avisos);
 
     if (!(As > 0)) {
       return montar({
@@ -318,7 +350,7 @@
     var a = 1e-6, bnd = 2 * g.h, x = a;
     if (f(bnd) < 0) {
       x = bnd;
-      avisos.push('Nao foi possivel equilibrar a secao com a armadura informada.');
+      avisos.push('Não foi possível equilibrar a seção com a armadura informada.');
     } else {
       for (var i = 0; i < 200; i++) {
         x = (a + bnd) / 2;
@@ -337,11 +369,11 @@
         ': ductilidade insuficiente (NBR 6118 item 14.6.4.3).');
     }
     if (e.usarArmaduraMinima !== false && As < lim.asMin) {
-      avisos.push('As menor que a armadura minima (' + lim.asMin.toFixed(2) + ' cm2).');
+      avisos.push('As menor que a armadura mínima (' + lim.asMin.toFixed(2) + ' cm²).');
     }
     if (As + Asl > lim.asMax) {
-      avisos.push('As + As′ excede a armadura maxima de 4% da secao (' +
-        lim.asMax.toFixed(2) + ' cm2).');
+      avisos.push('As + As′ excede a armadura máxima de 4% da seção (' +
+        lim.asMax.toFixed(2) + ' cm²).');
     }
 
     return montar({
@@ -363,7 +395,7 @@
       fck: o.e.fck, fyk: o.e.fyk, gammaC: o.e.gammaC, gammaS: o.e.gammaS,
       gammaF: o.e.gammaF, tipoAco: c.aco.tipo,
       fcd: c.fcd, fyd: c.fyd, epsYd: c.aco.epsYd,
-      lambda: p.lambda, alphaC: p.alphaC, epsCu: p.epsCu, epsC2: p.epsC2,
+      lambda: p.lambda, alphaC: p.alphaC, etaC: p.etaC, betaXLimNorma: p.betaXLim, epsCu: p.epsCu, epsC2: p.epsC2,
       fctm: p.fctm, fctkSup: p.fctkSup, fctkInf: p.fctkInf,
       /* esforcos */
       Msd: o.Msd, MRd: o.MRd,
@@ -380,7 +412,8 @@
       epsC: o.def.epsC, epsS: o.def.epsS, epsSl: o.def.epsSl,
       dominio: dom,
       /* limites */
-      Ac: o.lim.Ac, rhoMin: o.lim.rhoMin, asMin: o.lim.asMin, asMax: o.lim.asMax,
+      Ac: o.lim.Ac, rhoMin: o.lim.rhoMin, rhoMinTab: o.lim.rhoMinTab,
+      asMin: o.lim.asMin, asMdMin: o.lim.asMdMin, minGoverna: o.lim.minGoverna, asMax: o.lim.asMax,
       MdMin: o.lim.MdMin, MdMinTfm: Norma.kNcmParaTfm(o.lim.MdMin), W0: o.lim.W0,
       avisos: o.avisos,
       modo: o.modo
