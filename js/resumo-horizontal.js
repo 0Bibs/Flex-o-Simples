@@ -400,7 +400,7 @@
     return { X: X, Y: Y, L: L, R: R, T: T, B: B };
   }
   function curva(a, e, p, o) { a.path('M' + p.map(function (q) { return R2(e.X(q[0])) + ' ' + R2(e.Y(q[1])); }).join(' L'), Object.assign({ w: 2.4, junta: 1 }, o)); }
-  function vertical(a, e, v, t) { a.l(e.X(v), e.T, e.X(v), e.B, { cor: C.cinza, dash: '5 4' }); a.t(e.X(v) + (e.X(v) - e.L < 26 ? 15 : -5), e.B - 8, t, 14.5, { rot: -90, halo: 1 }); }
+  function vertical(a, e, v, t) { a.l(e.X(v), e.T, e.X(v), e.B, { cor: C.cinza, dash: '5 4' }); a.t(e.X(v) + (e.X(v) - e.L < 26 ? 15 : -5), e.T + 8 + largura(t, 14.5), t, 14.5, { rot: -90, halo: 1 }); }
   function vazio(t) { var a = G.nova(720); a.t(360, 60, t, 17, { a: 'middle', cor: C.mudo }); return a.fim(110, t); }
 
   /* MRd em função de As: a verificação é refeita para cada área, sem tocar no resultado mostrado */
@@ -416,7 +416,7 @@
     if (bom.length > 1) curva(a, e, bom); if (mau.length) curva(a, e, (bom.length ? [bom[bom.length - 1]] : []).concat(mau), { dash: '7 5', cor: C.nao });
     if (dem > 0) { a.l(e.L, e.Y(dem), e.R, e.Y(dem), { cor: C.nao, w: 1.4, dash: '9 4' }); a.t(e.R - 6, e.Y(dem) - 6, 'MSd = ' + fmt(dem), 15, { a: 'end', b: 1, cor: C.nao, halo: 1 }); }
     if (q.As <= xm) { a.ponto(e.X(q.As), e.Y(mrd), 6, { cor: '#fff', w: 1.6 }); var tp = 'As,adotado · MRd = ' + fmt(mrd), esq = e.X(q.As) + 12 + largura(tp, 15, 1) > e.R; a.t(e.X(q.As) + (esq ? -11 : 11), e.Y(mrd) + (esq ? -8 : 17), tp, 15, { b: 1, a: esq ? 'end' : '', halo: 1 }); }
-    if (mau.length) a.t(e.L + 10, e.T + 20, 'tracejado vermelho: βx > βx,lim', 14.5, { cor: C.nao, halo: 1 });
+    if (mau.length) a.t(e.R - 6, e.B - 9, 'tracejado vermelho: βx > βx,lim', 14.5, { a: 'end', cor: C.nao, halo: 1 });
     return a.fim(h, 'Diagrama MRd × As');
   }
   /* armadura disponível por ramo em função do espaçamento */
