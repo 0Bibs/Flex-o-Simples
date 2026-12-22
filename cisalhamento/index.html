@@ -30,7 +30,7 @@
       <a href="index.html" class="ativa" aria-current="page">Cortante/Torção</a>
     </nav>
     <button type="button" class="bt-tema" id="btTema">Clássico</button>
-    <span class="versao-janela">v1.2.0 · RV09</span>
+    <span class="versao-janela">v1.2.0 · RV10</span>
   </header>
 
   <nav class="barra-ferramentas" aria-label="Dados e resultados">
@@ -114,6 +114,12 @@
             <input type="number" id="d" value="47.5" step="0.5" min="1">
             <span class="un">cm</span>
           </div>
+          <div class="campo campo-larga">
+            <label for="c1" title="Distância da face lateral ao eixo da barra de canto">c<sub>1</sub></label>
+            <input type="number" id="c1" value="2.5" step="0.5" min="0">
+            <span class="un">cm</span>
+          </div>
+          <p class="nota">c<sub>1</sub>: da face lateral ao eixo da barra de canto. Define a distância entre ramos e, na torção, h<sub>e</sub>.</p>
         </div>
       </section>
 
@@ -174,11 +180,6 @@
             <output id="gammaFT" class="saida-plana"></output>
           </div>
           <div class="campo campo-larga">
-            <label for="c1">c<sub>1</sub></label>
-            <input type="number" id="c1" value="2.5" step="0.5" min="0">
-            <span class="un">cm</span>
-          </div>
-          <div class="campo campo-larga">
             <label for="refMin">A<sub>90,mín</sub></label>
             <select id="refMin">
               <option value="bw/2">ρ · bw ÷ 2</option>
@@ -210,7 +211,7 @@
           </div>
           <div class="campo campo-larga">
             <label for="nRamos">Ramos</label>
-            <input type="number" id="nRamos" value="2" step="1" min="2" max="6">
+            <input type="number" id="nRamos" value="2" step="1" min="2" max="40">
             <span class="un"></span>
           </div>
           <div class="campo campo-larga">
@@ -301,7 +302,7 @@
   </div>
 
   <footer class="barra-status">
-    <span id="statusEsq">Flexão Simples 1.2.0 / RV09 • resumo de cortante e torção</span>
+    <span id="statusEsq">Flexão Simples 1.2.0 / RV10 • resumo de cortante e torção</span>
     <span id="statusSit" class="status-sit"></span>
     <span id="statusInd" class="status-ind"></span>
     <span class="espaco"></span>

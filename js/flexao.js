@@ -237,7 +237,7 @@
     var c = preparar(e);
     var p = c.p, g = c.g, fcd = c.fcd, fyd = c.fyd, aco = c.aco;
     var Msd = Norma.tfmParaKNcm(e.Msd);
-    var avisos = [];
+    var avisos = Norma.criticaMateriais(e).avisos;
     var lim = armaduraLimite(g, e, p, fyd, fcd);
 
     var betaXLim = e.betaXLim > 0 ? e.betaXLim : p.betaXLim;
@@ -324,7 +324,7 @@
     var c = preparar(e);
     var p = c.p, g = c.g, fcd = c.fcd, fyd = c.fyd, aco = c.aco;
     var As = e.As, Asl = e.Asl || 0;
-    var avisos = [];
+    var avisos = Norma.criticaMateriais(e).avisos;
     var lim = armaduraLimite(g, e, p, fyd, fcd);
     var betaXLim = e.betaXLim > 0 ? e.betaXLim : p.betaXLim;
     avisarBetaX(betaXLim, p, e, avisos);

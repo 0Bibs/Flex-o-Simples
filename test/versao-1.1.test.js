@@ -127,14 +127,16 @@ test('1.1: rasterizacao recusa dimensoes antes de tentar criar imagem', async ()
     await assert.rejects(E.paraBlob('<svg width="760" height="1200"></svg>',scale),/limite/);
   }
 });
-test('RV09: formulas dos tres modulos sao identicas as validadas na RV09', () => {
+test('RV09: formulas dos tres modulos sao identicas as validadas na RV09 e na RV10', () => {
   // Hash Git de blob: prova de integridade da implementacao, nao de conformidade normativa.
   // Gabarito trocado na RV09 junto com a validacao em test/rv09-motores.test.js e em
   // auditoria/AUDITORIA-RV09.md (Asl de torcao, As,min com Md,min, eta_c e betax,lim).
+  // Na RV10 os tres arquivos so ganharam a critica das entradas (Norma.criticaMateriais);
+  // auditoria/contraprova-rv09/regressao.js mostra os numeros iguais aos da RV09.
   const expected={
-    'js/norma.js':'bde2f5c9dba8cb148bad69d0c58ea600b10fd68c',
-    'js/flexao.js':'60af4a880d4957f26cbf6ca072a1ec798d57bc6a',
-    'js/cisalhamento.js':'bd4d216917ff22035de0c2720888015aba61fba9'
+    'js/norma.js':'ef94ab7fe3681541e778e172b7de57c401e06ce7',
+    'js/flexao.js':'2b9f254bc0ddb498187c4c8d14b15af61a8501bc',
+    'js/cisalhamento.js':'50e73708584247a6a80d9cf2be6eca1ef92008ff'
   };
   for(const [file,hash] of Object.entries(expected)) {
     const data=fs.readFileSync(path.join(root,file));

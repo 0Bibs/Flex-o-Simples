@@ -1,3 +1,9 @@
+## RV10
+- Cortante: distância entre ramos do estribo (`st ≤ st,máx`) e diâmetro (`Ø ≤ bw/10`) entram nas verificações, com o número mínimo de ramos.
+- γc ou γs menor que 1 bloqueia o cálculo; fck < 20 MPa calcula com aviso.
+- `c₁` passa a Geometria e vale para os três modos; até 40 ramos.
+- Selo de entrada inválida deixa de ficar verde. Resultados numéricos iguais aos da RV09.
+
 ## RV09
 - Torção: `Asl` e `TRd4` corrigidos (tg/cotg trocados; afetava θ ≠ 45°).
 - `As,mín` passa a cobrir `Md,mín` com o d real (afetava d/h < 0,8).

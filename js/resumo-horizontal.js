@@ -4,7 +4,7 @@
   'use strict';var FS=root.FS=root.FS||{};
   var C={text:'#222A31',muted:'#56616B',line:'#BAC2C9',head:'#E9EDF0',blue:'#245E91',ok:'#1F6F46',bad:'#B42318',wait:'#855A00'};
   function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
-  var symbols={'As,adotada':['A','s,adotada'],'As,calc':['A','s,calc'],'As,mín':['A','s,mín'],'As,máx':['A','s,máx'],'As′':['A′','s'],'As':['A','s'],'ηc':['η','c'],'Asl':['A','sl'],'Asw':['A','sw'],'ρmín':['ρ','mín'],'βx,lim':['β','x,lim'],'βx':['β','x'],'γc':['γ','c'],'γs':['γ','s'],'γf':['γ','f'],'αc':['α','c'],'MSd':['M','Sd'],'MRd':['M','Rd'],'Msk':['M','sk'],'Md,mín':['M','d,mín'],'VSd':['V','Sd'],'VRd2':['V','Rd2'],'TSd':['T','Sd'],'TRd2':['T','Rd2'],'fck':['f','ck'],'fyk':['f','yk'],'fywd':['f','ywd'],'bw':['b','w'],'bf':['b','f'],'hf':['h','f'],'Ac':['A','c'],'VSk':['V','Sk'],'TSk':['T','Sk'],'VRd3':['V','Rd3'],'TRd3':['T','Rd3'],'TRd4':['T','Rd4'],'Vc':['V','c'],'Vsw,disp':['V','sw,disp'],'TRd3,disponível':['T','Rd3,disp'],'Asw,calc':['A','sw,calc'],'Asw,mín':['A','sw,mín'],'A90,calc':['A','90,calc'],'A90,mín':['A','90,mín'],'Asl,nec':['A','sl,nec'],'Asl,mín':['A','sl,mín'],'bw,mín':['b','w,mín'],'s,adotado':['s','adotado'],'s,máx':['s','máx'],'s,exato':['s','exato'],'he':['h','e'],'Ae':['A','e'],'ue':['u','e']};
+  var symbols={'As,adotada':['A','s,adotada'],'As,calc':['A','s,calc'],'As,mín':['A','s,mín'],'As,máx':['A','s,máx'],'As′':['A′','s'],'As':['A','s'],'ηc':['η','c'],'Asl':['A','sl'],'Asw':['A','sw'],'ρmín':['ρ','mín'],'βx,lim':['β','x,lim'],'βx':['β','x'],'γc':['γ','c'],'γs':['γ','s'],'γf':['γ','f'],'αc':['α','c'],'MSd':['M','Sd'],'MRd':['M','Rd'],'Msk':['M','sk'],'Md,mín':['M','d,mín'],'VSd':['V','Sd'],'VRd2':['V','Rd2'],'TSd':['T','Sd'],'TRd2':['T','Rd2'],'fck':['f','ck'],'fyk':['f','yk'],'fywd':['f','ywd'],'bw':['b','w'],'bf':['b','f'],'hf':['h','f'],'Ac':['A','c'],'VSk':['V','Sk'],'TSk':['T','Sk'],'VRd3':['V','Rd3'],'TRd3':['T','Rd3'],'TRd4':['T','Rd4'],'Vc':['V','c'],'Vsw,disp':['V','sw,disp'],'TRd3,disponível':['T','Rd3,disp'],'Asw,calc':['A','sw,calc'],'Asw,mín':['A','sw,mín'],'A90,calc':['A','90,calc'],'A90,mín':['A','90,mín'],'Asl,nec':['A','sl,nec'],'Asl,mín':['A','sl,mín'],'bw,mín':['b','w,mín'],'s,adotado':['s','adotado'],'s,máx':['s','máx'],'st,máx':['s','t,máx'],'st':['s','t'],'s,exato':['s','exato'],'he':['h','e'],'Ae':['A','e'],'ue':['u','e']};
   var rx=new RegExp('(^|[^A-Za-zÀ-ÿ])('+Object.keys(symbols).sort(function(a,b){return b.length-a.length;}).join('|')+')(?=$|[^A-Za-zÀ-ÿ])','g');
   function math(t,f){var raw=String(t),out='',last=0,m;rx.lastIndex=0;while((m=rx.exec(raw))){var pair=symbols[m[2]];out+=esc(raw.slice(last,m.index))+esc(m[1])+esc(pair[0])+'<tspan font-size="'+f*.74+'" baseline-shift="'+(-f*.18)+'">'+esc(pair[1])+'</tspan>';last=m.index+m[0].length;}return out+esc(raw.slice(last));}
   function fmt(v,n){if(v===null||v===undefined||Number.isNaN(v))return '—';if(v===Infinity)return '∞';if(!Number.isFinite(v))return '—';n=n===undefined?2:Math.min(n,2);if(v!==0&&Math.abs(v)<.005)return v.toExponential(2).replace('.',',');return v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});}
@@ -30,9 +30,9 @@
     rot:function(x,y,t,f,color,bold,anchor){parts.push('<text transform="rotate(-90 '+x+' '+y+')" x="'+x+'" y="'+y+'" font-size="'+f+'" fill="'+(color||C.text)+'"'+(bold?' font-weight="600"':'')+' text-anchor="'+(anchor||'middle')+'">'+math(t,f)+'</text>');},
     panel:function(x,y,w,h,title){parts.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="#FFFFFF" stroke="'+C.line+'"/>');parts.push('<path d="M'+x+' '+(y+27)+' v'+(r-27)+' a'+r+' '+r+' 0 0 1 '+r+' '+(-r)+' h'+(w-2*r)+' a'+r+' '+r+' 0 0 1 '+r+' '+r+' v'+(27-r)+' z" fill="'+C.head+'" stroke="'+C.line+'"/>');this.text(x+10,y+20,title,18,C.text,true);},
     fields:function(x,y,w,values,cols){var cw=w/cols;for(var i=0;i<values.length;i++)this.text(x+(i%cols)*cw,y+Math.floor(i/cols)*25,values[i],18.5);return Math.ceil(values.length/cols)*25;},
-    finish:function(h,kind){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+Math.ceil(h)+'" viewBox="0 0 '+W+' '+Math.ceil(h)+'" role="img" aria-label="Resumo horizontal de '+kind+'" data-revisao="RV09" data-resumo="horizontal"><style>text{font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums}</style><rect width="'+W+'" height="'+Math.ceil(h)+'" fill="white"/>'+parts.join('')+'</svg>';}
+    finish:function(h,kind){return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+Math.ceil(h)+'" viewBox="0 0 '+W+' '+Math.ceil(h)+'" role="img" aria-label="Resumo horizontal de '+kind+'" data-revisao="RV10" data-resumo="horizontal"><style>text{font-family:Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums}</style><rect width="'+W+'" height="'+Math.ceil(h)+'" fill="white"/>'+parts.join('')+'</svg>';}
   };}
-  function cab(a,op,mode){var y=a.para(14,24,'ELEMENTO — '+(String(op.elemento||'').trim()||'não informado'),972,22,C.text,true);a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV09',16.5,C.muted);return y+13;}
+  function cab(a,op,mode){var y=a.para(14,24,'ELEMENTO — '+(String(op.elemento||'').trim()||'não informado'),972,22,C.text,true);a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV10',16.5,C.muted);return y+13;}
   function moment(v,op){return fmt(FS.EntradaFlexao.doMotor(v,op.unidade||'kgfm'))+' '+FS.EntradaFlexao.rotulo(op.unidade||'kgfm');}
   /* ------------------------------------------------------------------------
      RV08 · resumo da seção em três painéis
@@ -150,7 +150,7 @@
     /* cabeçalho: identificação à esquerda, situação em destaque à direita */
     var mode=cap?'Flexão · capacidade':r.modo==='MSD_AS'?'Flexão · dimensionamento':'Flexão · verificação';
     var y=a.para(14,24,'ELEMENTO — '+(String(op.elemento||'').trim()||'não informado'),W-240,22,C.text,true);
-    a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV09',16.5,C.muted);pilula(a,W-14,8,sit,sit);y+=14;
+    a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV10',16.5,C.muted);pilula(a,W-14,8,sit,sit);y+=14;
     /* três painéis: seção | resultados | diagrama */
     var hM=368,xA=14,wA=R2(350+.22*E),xB=xA+wA+11,wB=R2(294+.25*E),xC=xB+wB+11,wC=W-14-xC;
     a.panel(xA,y,wA,hM,'Seção transversal');a.panel(xB,y,wB,hM,'Resultados');a.panel(xC,y,wC,hM,'Diagrama MRd × As');
@@ -283,7 +283,7 @@
     if(!r)throw new Error('Corrija as entradas antes de exportar.');op=op||{};var pr=prancheta(op),W=pr.W,E=pr.E,a=canvas(W,pr.tela),tor=!!r.torcao,cor=!!r.cortante,k=kCis(op),sit=r.atendimento;
     var mode=r.modo==='AMBOS'?'Cortante + torção':r.modo==='TORCAO'?'Torção':'Cortante';
     var y=a.para(14,24,'ELEMENTO — '+(String(op.elemento||'').trim()||'não informado'),W-240,22,C.text,true);
-    a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV09',16.5,C.muted);pilula(a,W-14,8,sit,sit);y+=14;
+    a.text(14,y,mode+' · NBR 6118:'+(op.norma||'2023')+' · Flexão Simples 1.2.0 / RV10',16.5,C.muted);pilula(a,W-14,8,sit,sit);y+=14;
     /* três painéis: seção | dados e resultados | diagrama */
     var hM=tor?330:312,xA=14,wA=R2(300+.25*E),xB=xA+wA+11,wB=R2(360+.2*E),xC=xB+wB+11,wC=W-14-xC;
     a.panel(xA,y,wA,hM,'Seção transversal');a.panel(xB,y,wB,hM,'Dados e resultados');a.panel(xC,y,wC,hM,'Estribos × espaçamento');

@@ -8,6 +8,15 @@
       razao:valido?(capacidade>0?demanda/capacidade:demanda>0?Infinity:0):null,
       situacao:valido?(atende?'ATENDE':'NÃO ATENDE'):'PENDENTE'};
   }
+  /* Distancia entre eixos de ramos sucessivos, supostos igualmente espacados.
+     c1 vai da face ao eixo da barra de canto; o ramo externo passa por fora
+     dela, a (Øl + Øt)/2 desse eixo. Øl nao e informado: vale 20 mm, que afasta
+     os ramos e fica a favor da seguranca para as bitolas usuais. */
+  var OL_CANTO=2;
+  function entreRamos(bw,c1,diamMm,n){
+    var ot=diamMm/10,face=Math.max(ot/2,c1-(OL_CANTO+ot)/2);
+    return (bw-2*face)/(n-1);
+  }
   function calcular(e){
     var r=FS.Cisalhamento.calcular(Object.assign({},e,{aslEf:Number.isFinite(e.aslEf)?e.aslEf:0}));
     var V=r.cortante,T=r.torcao,auto=e.operacao!=='verificar';
@@ -42,10 +51,19 @@
     if(V&&T)checks.push(item('interacao','Bielas · V + T',r.interacao,1,'','VSd/VRd2 + TSd/TRd2 ≤ 1'));
     checks.push(item('transversal','Armadura transversal',r.demandaPorRamoM,r.disponivelPorRamoM,'cm²/m','Por ramo: parcelas necessárias de V + T, com mínimos'));
     checks.push(item('espacamento','Espaçamento longitudinal',s,r.sMax,'cm','s,adotado ≤ s,máx'));
+    /* detalhamento do estribo - item 18.3.3.2 */
+    checks.push(item('diametro','Diâmetro do estribo',r.diamEstribo,r.bwMin,'mm','Ø ≤ bw/10'));  /* bw em cm = bw/10 em mm */
+    r.stRamos=null;
+    if(V){
+      r.stRamos=entreRamos(r.bw,r.c1,r.diamEstribo,r.nRamos);
+      var ck=item('ramos','Distância entre ramos',r.stRamos,r.stMax,'cm','st ≤ st,máx');checks.push(ck);
+      if(ck.situacao==='NÃO ATENDE')r.avisos.push('Ramos a '+r.stRamos.toFixed(2)+' cm, acima de st,máx = '+r.stMax.toFixed(2)+
+        ' cm: use ao menos '+(Math.ceil(r.stRamos*(r.nRamos-1)/r.stMax-1e-9)+1)+' ramos (NBR 6118 item 18.3.3.2).');
+    }
     r.verificacoes=checks;
     r.atendimento=checks.some(function(v){return v.situacao==='NÃO ATENDE';})?'NÃO ATENDE':checks.some(function(v){return v.situacao==='PENDENTE';})?'PENDENTE':'ATENDE';
     r.governante=checks.filter(function(v){return v.razao!==null;}).reduce(function(a,b){return !a||b.razao>a.razao?b:a;},null);
     return r;
   }
-  FS.VerificacaoCisalhamento={calcular:calcular};
+  FS.VerificacaoCisalhamento={calcular:calcular,entreRamos:entreRamos};
 })(typeof window!=='undefined'?window:globalThis);

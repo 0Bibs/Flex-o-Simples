@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   Flexão Simples — aba Cortante/Torção (RV09 · bancada técnica)
+   Flexão Simples — aba Cortante/Torção (RV10 · bancada técnica)
    Usa os tokens de css/styles.css.
    --------------------------------------------------------------------------- */
 .pagina-cisalhamento .painel .botao { white-space: normal; }
@@ -37,8 +37,8 @@
 }
 #resumoAtendimento[data-situacao="ATENDE"] { background: var(--ok-bg); border-color: var(--ok-borda); color: var(--ok); }
 #resumoAtendimento[data-situacao="ATENDE"]::before { content: "✓"; background: var(--ok); }
-#resumoAtendimento[data-situacao="NÃO ATENDE"] { background: var(--bad-bg); border-color: var(--bad-borda); color: var(--bad); }
-#resumoAtendimento[data-situacao="NÃO ATENDE"]::before { content: "✕"; background: var(--bad); }
+#resumoAtendimento[data-situacao="NÃO ATENDE"], #resumoAtendimento[data-situacao="ERRO"] { background: var(--bad-bg); border-color: var(--bad-borda); color: var(--bad); }
+#resumoAtendimento[data-situacao="NÃO ATENDE"]::before, #resumoAtendimento[data-situacao="ERRO"]::before { content: "✕"; background: var(--bad); }
 #resumoAtendimento[data-situacao="PENDENTE"] { background: var(--warn-bg); border-color: var(--warn-borda); color: var(--warn); }
 #resumoAtendimento[data-situacao="PENDENTE"]::before { content: "!"; background: var(--warn); }
 

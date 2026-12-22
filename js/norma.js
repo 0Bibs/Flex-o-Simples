@@ -65,12 +65,28 @@
     return Math.max(0.0015, rho);
   }
 
+  /* Entradas fora da norma. Erro: nao ha calculo possivel, porque gama menor
+     que 1 MAJORA a resistencia. Aviso: calcula (estrutura existente, por
+     exemplo), mas o resultado sai do campo da NBR 6118, que admite C20 ou
+     superior com armadura passiva (item 8.2.1). */
+  function criticaMateriais(e) {
+    var erros = [], avisos = [];
+    if (e.gammaC > 0 && e.gammaC < 1) erros.push('γc deve ser maior ou igual a 1: abaixo disso ele aumenta a resistência do concreto.');
+    if (e.gammaS > 0 && e.gammaS < 1) erros.push('γs deve ser maior ou igual a 1: abaixo disso ele aumenta a resistência do aço.');
+    if (e.fck > 0 && e.fck < 20) {
+      avisos.push('fck = ' + e.fck + ' MPa está abaixo de C20, a menor classe admitida ' +
+        'para concreto armado (NBR 6118 item 8.2.1): resultado fora do campo da norma.');
+    }
+    return { erros: erros, avisos: avisos };
+  }
+
   FS.Norma = {
     Es: Es,
     KN_POR_TF: KN_POR_TF,
     parametros: parametros,
     etaC: etaC,
     rhoMin: rhoMin,
+    criticaMateriais: criticaMateriais,
     /* conversoes */
     tfmParaKNcm: function (m) { return m * KN_POR_TF * 100; },
     kNcmParaTfm: function (m) { return m / (KN_POR_TF * 100); },

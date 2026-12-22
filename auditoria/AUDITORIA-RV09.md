@@ -1,4 +1,4 @@
-# Auditoria da RV08 e revisão RV09
+# Auditoria da RV08 e revisões RV09 e RV10
 
 Flexão Simples 1.2.0 · flexão, cortante e torção · ABNT NBR 6118
 
@@ -7,7 +7,8 @@ Flexão Simples 1.2.0 · flexão, cortante e torção · ABNT NBR 6118
 | Versão | Situação |
 |---|---|
 | RV08 | **Não validada** fora de C20–C40 com θ = 45° e d/h ≥ 0,8. Tinha um erro de equilíbrio na torção e três omissões de norma. |
-| RV09 | **Validada com ressalvas** na faixa da seção 4. |
+| RV09 | **Validada com ressalvas** na faixa da seção 4. Aprovava estribo mal detalhado e entradas fora da norma. |
+| RV10 | **Validada com ressalvas** na mesma faixa. Mesmos números da RV09, com as verificações da seção 5. |
 
 A referência é uma contraprova escrita para esta auditoria (integração por fibras e treliça espacial), sem reaproveitar código da ferramenta. Não houve comparação com Robot, TQS nem com exemplo publicado.
 
@@ -91,25 +92,41 @@ node cisalhamento.js
 | Domínios | 2, 3 e 4, armadura simples e dupla |
 | Torção e cortante | Modelos I e II, θ de 30° a 45°, estribo a 90°, seção retangular |
 
-Fora disso o programa calcula, mas não há caso que sustente o resultado, e ele **não avisa**.
+Fora disso o programa calcula, mas não há caso que sustente o resultado. Só avisa para fck < 20 MPa.
 
-## 5. Ressalvas: achados não corrigidos
+## 5. Verificações incluídas na RV10
 
-Fora do escopo desta revisão. Os três primeiros podem deixar passar uma peça inadequada.
+| Verificação | Regra | Efeito |
+|---|---|---|
+| Distância entre ramos | `st ≤ st,máx` (18.3.3.2): `d ≤ 80 cm` se VSd ≤ 0,2·VRd2; senão `0,6·d ≤ 35 cm` | NÃO ATENDE, com o número mínimo de ramos |
+| Diâmetro do estribo | `Ø ≤ bw/10` (18.3.3.2), com a menor largura da alma | NÃO ATENDE |
+| γc ou γs menor que 1 | Aumentaria a resistência do material | Cálculo bloqueado |
+| fck menor que 20 MPa | C20 é a menor classe para concreto armado (8.2.1) | Calcula, com aviso na tela e na folha |
 
-1. **Distância entre ramos do estribo.** `st,máx` é calculado, mas não verificado. Uma faixa de 100 × 20 com 2 ramos sai com ATENDE tendo ramos a cerca de 92 cm, contra 16 cm permitidos.
-2. **Diâmetro do estribo.** `Ø ≤ bw/10` não é verificado: Ø 16 em bw = 12 cm sai com ATENDE.
-3. **Entradas sem crítica.** Aceita fck < 20 MPa e γc < 1 sem aviso.
-4. **Mínimo de estribo em V + T.** Soma o mínimo de cada esforço e pede cerca do dobro do mínimo único. A favor da segurança, mas antieconômico.
-5. **Seção vazada com A/u < 2·c₁.** Usa `he = 2·c₁` e acusa pendência, sem aplicar a alternativa da norma.
-6. **Armadura dupla com βx,lim > 0,63.** `As` é calculada como se escoasse; a verificação final acusa NÃO ATENDE.
-7. **Concreto deslocado por A′s** não é descontado (efeito pequeno).
-8. **Fora do escopo do programa:** fissuração, flecha, alojamento e ancoragem das barras, armadura de pele.
+Distância entre ramos, faixa 100 × 20, d = 16, c₁ = 2,5, estribo Ø 6,3, 2 ramos:
+
+1. O ramo passa por fora da barra de canto, a `(Øl + Øt)/2` do eixo dela. `Øl` não é informado; adota-se 20 mm: `(2,0 + 0,63)/2 = 1,315 cm`.
+2. Face ao eixo do ramo: `2,5 − 1,315 = 1,185 cm`.
+3. Com ramos igualmente espaçados: `st = (100 − 2·1,185)/(2 − 1) = 97,63 cm`.
+4. VSd ≤ 0,2·VRd2, logo `st,máx = d = 16 cm`: **não atende**.
+5. Vãos necessários: `97,63/16 = 6,1`, ou seja, 7 vãos e **8 ramos**; `st = 13,95 cm`.
+
+Com barra de canto até Ø 20, a hipótese é a favor da segurança; o excesso é de no máximo 1 cm em 2 ramos com barra Ø 10.
+
+Regressão RV09 × RV10: 7.896 comparações, nenhuma diferença numérica. Em 40 combinações de seção (12 × 40 a 100 × 20) e cortante (0,05 a 0,8·VRd2) com 2 ramos Ø 8 e c₁ = 3,5 cm, as vigas de 12 × 40, 15 × 40, 20 × 50, 25 × 60 e 30 × 60 não mudam de situação. Passam a NÃO ATENDE: 40 × 80 com VSd > 0,2·VRd2, 60 × 60 e a faixa de 100 × 20. O risco está em bw maior que 0,6·d ou que 35 cm.
+
+## 6. Ressalvas: achados não corrigidos
+
+1. **Mínimo de estribo em V + T.** Soma o mínimo de cada esforço e pede cerca do dobro do mínimo único. A favor da segurança, mas antieconômico.
+2. **Seção vazada com A/u < 2·c₁.** Usa `he = 2·c₁` e acusa pendência, sem aplicar a alternativa da norma.
+3. **Armadura dupla com βx,lim > 0,63.** `As` é calculada como se escoasse; a verificação final acusa NÃO ATENDE.
+4. **Concreto deslocado por A′s** não é descontado (efeito pequeno).
+5. **Fora do escopo do programa:** fissuração, flecha, alojamento e ancoragem das barras, armadura de pele.
 
 O selo ATENDE cobre só os critérios listados na tela.
 
-## 6. O que não foi verificado
+## 7. O que não foi verificado
 
-- O texto oficial da NBR 6118:2023 não estava acessível. `ηc` e os itens citados foram conferidos em fontes secundárias. Confirmar na norma: `fct,m` acima de C50, `VRd2`/`TRd2` com concreto de alta resistência e `s,máx` com V + T.
+- O texto oficial da NBR 6118:2023 não estava acessível. `ηc` e os itens citados, inclusive 8.2.1 e 18.3.3.2, vêm de fontes secundárias ou da edição de 2014. Os limites de `st,máx` e `Ø ≤ bw/10` foram conferidos só em resumo de busca, sem abrir a fonte. Confirmar na norma: `fct,m` acima de C50, `VRd2`/`TRd2` com concreto de alta resistência e `s,máx` com V + T.
 - Nenhuma comparação com software comercial ou exemplo publicado.
 - Interface conferida em Chromium no Linux. Não testados: Edge no Windows, colagem no Word e instalação da PWA.

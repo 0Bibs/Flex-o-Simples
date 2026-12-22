@@ -11,12 +11,14 @@
     ['bw','bwMin','h','d','fck','fyk','gammaC','gammaS','gammaF','diamEstribo'].forEach(function(id){if(!Number.isFinite(e[id])||e[id]<=0)a.push('Informe '+id+' positivo.');});
     if(e.d>=e.h)a.push('d deve ser menor que h.');if(e.bwMin>e.bw)a.push('bw,mín não pode superar bw.');
     if(e.fck<10||e.fck>90)a.push('fck deve estar entre 10 e 90 MPa.');
-    if(!Number.isInteger(e.nRamos)||e.nRamos<2||e.nRamos>6)a.push('Informe 2 a 6 ramos inteiros.');
+    if(!Number.isInteger(e.nRamos)||e.nRamos<2||e.nRamos>40)a.push('Informe 2 a 40 ramos inteiros.');
+    a=a.concat(FS.Norma.criticaMateriais(e).erros);
+    if(!(e.c1>0&&e.c1<e.bw/2))a.push('Informe c₁ positivo e menor que metade de bw.');
     if(e.modelo==='II'&&!(e.theta>=30&&e.theta<=45))a.push('θ deve estar entre 30° e 45°.');
     if(!(e.alpha>=45&&e.alpha<=90))a.push('α deve estar entre 45° e 90°.');
     if(e.modo!=='CORTANTE'){
       if(e.alpha!==90)a.push('A verificação de torção implementada exige estribos fechados com α = 90°.');
-      if(!(e.c1>0&&e.c1<Math.min(e.bw,e.h)/4))a.push('Informe c₁ positivo e menor que um quarto da menor dimensão da seção.');
+      if(e.c1>0&&e.c1<e.bw/2&&e.c1>=Math.min(e.bw,e.h)/4)a.push('Na torção, c₁ deve ser menor que um quarto da menor dimensão da seção.');
       if(!Number.isFinite(e.Tsd)||e.Tsd<0)a.push('Informe TSd não negativo; vazio não equivale a zero.');
       if($('aslEf').value.trim()&&(!Number.isFinite(e.aslEf)||e.aslEf<0))a.push('Asl adotada deve ser não negativa.');
     }
@@ -27,12 +29,12 @@
   var estadoStatus={r:null};
   function pintaStatus(){var esq=$('statusEsq'),sit=$('statusSit'),dir=$('statusDir');if(!esq||!sit||!dir)return;
     var nome=String($('idElemento').value||'').trim(),a=estadoStatus.r?estadoStatus.r.atendimento:'ERRO',u=op().unidade;
-    esq.textContent='Flexão Simples 1.2.0 / RV09 • '+(nome?nome+' • ':'')+'resumo de cortante e torção';
+    esq.textContent='Flexão Simples 1.2.0 / RV10 • '+(nome?nome+' • ':'')+'resumo de cortante e torção';
     sit.textContent=a==='ATENDE'?'atende aos critérios':a==='NÃO ATENDE'?'não atende':a==='PENDENTE'?'verificação pendente':'dados inválidos';
     sit.setAttribute('data-situacao',a);
     var g=estadoStatus.r&&estadoStatus.r.governante;if($('statusInd'))$('statusInd').textContent=g&&Number.isFinite(g.razao)?'D/C '+g.razao.toFixed(2).replace('.',',')+' · governa: '+g.nome.toLowerCase():'';
     dir.textContent=(u==='kgf'?'kgf · kgf·m':u==='kn'?'kN · kN·m':'tf · tf·m')+' · cm · MPa';}
-  function invalidar(problemas){ultimo=null;estadoStatus={r:null};pintaStatus();$('relatorio').setAttribute('data-calculo-valido','false');P.atualizar(null,op(),problemas);$('resumoAtendimento').textContent='Entradas inválidas';$('outS').textContent='—';botoes(false);}
+  function invalidar(problemas){ultimo=null;estadoStatus={r:null};pintaStatus();$('relatorio').setAttribute('data-calculo-valido','false');P.atualizar(null,op(),problemas);$('resumoAtendimento').textContent='Entradas inválidas';$('resumoAtendimento').dataset.situacao='ERRO';$('outS').textContent='—';botoes(false);}
   function botoes(valido){['btBaixarImagem','btCopiarImagem','btBaixarSvg','btRelatorioCompleto','btExportarPainel'].forEach(function(id){if($(id))$(id).disabled=!valido;});}
   function render(r){ultimo=r;estadoStatus={r:r};pintaStatus();$('relatorio').setAttribute('data-calculo-valido','true');P.atualizar(r,op());botoes(true);$('outS').textContent=r.sSugerido.toFixed(2).replace('.',',');$('gammaFT').textContent=r.gammaF.toFixed(2).replace('.',',');$('gammaFV').textContent=r.gammaF.toFixed(2).replace('.',',');$('resumoAtendimento').textContent=r.atendimento+' · critérios apresentados';$('resumoAtendimento').dataset.situacao=r.atendimento;}
   function calcular(){var e=entrada();document.body.classList.toggle('modo-v',e.modo!=='TORCAO');document.body.classList.toggle('modo-t',e.modo!=='CORTANTE');document.body.classList.toggle('modo-vt',e.modo==='AMBOS');var erros=validar(e);if(erros.length)return invalidar(erros);try{var r=FS.VerificacaoCisalhamento.calcular(e);if(e.operacao==='dimensionar')set('sAdotado',r.sAdotado);render(r);}catch(err){invalidar([err.message]);}}

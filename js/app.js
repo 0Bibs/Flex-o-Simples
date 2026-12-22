@@ -96,6 +96,7 @@
     if (!(e.fck > 0)) erros.push('Informe f<sub>ck</sub> maior que zero.');
     if (!(e.fyk > 0)) erros.push('Informe f<sub>yk</sub> maior que zero.');
     if (!(e.gammaC > 0) || !(e.gammaS > 0)) erros.push('Coeficientes γ devem ser maiores que zero.');
+    window.FS.Norma.criticaMateriais(e).erros.forEach(function (m) { erros.push(m.replace(/γ([cs])/, 'γ<sub>$1</sub>')); });
     if (e.secao === 'T') {
       if (!(e.bf >= e.bw)) erros.push('Na seção T, b<sub>f</sub> deve ser maior ou igual a b<sub>w</sub>.');
       if (!(e.hf > 0)) erros.push('Na seção T, informe h<sub>f</sub> maior que zero.');
@@ -200,7 +201,7 @@
         if (Number.isFinite(ev.dc)) ind = 'D/C ' + dec(ev.dc, 2) + ' · governa: ' + String(ev.governante).toLowerCase();
       } catch (err) { s = 'ERRO'; txt = 'resumo indisponível'; }
     }
-    esq.textContent = 'Flexão Simples 1.2.0 / RV09 • ' + (nome ? nome + ' • ' : '') + 'resumo da seção';
+    esq.textContent = 'Flexão Simples 1.2.0 / RV10 • ' + (nome ? nome + ' • ' : '') + 'resumo da seção';
     sit.textContent = txt;
     sit.setAttribute('data-situacao', s);
     escreveTexto('statusInd', ind);

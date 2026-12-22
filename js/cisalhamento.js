@@ -190,7 +190,7 @@
      Calculo completo
      --------------------------------------------------------------------- */
   function calcular(e) {
-    var avisos = [];
+    var avisos = Norma.criticaMateriais(e).avisos;
     var m = materiais(e);
     var modo = e.modo || 'CORTANTE';
     var comV = modo === 'CORTANTE' || modo === 'AMBOS';
