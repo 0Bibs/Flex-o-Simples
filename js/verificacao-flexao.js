@@ -18,7 +18,7 @@
     var flexao=item('flexao','Resistência à flexão',e.Msd,r.MRdTfm,'momento','MSd ≤ MRd');
     if(!equilibrado)flexao.situacao='INCONCLUSIVO';
     r.verificacoes=[flexao,
-      item('minima','Armadura mínima',r.asMin,r.As,'cm²','As,adotada ≥ As,mín'),
+      item('minima','Armadura mínima',r.asMin,r.As,'cm²','As,adotado ≥ As,mín'),
       item('maxima','Armadura máxima',r.As+r.Asl,r.asMax,'cm²','As + As′ ≤ As,máx'),
       item('ductilidade','Ductilidade',r.betaX,r.betaXLim,'','βx ≤ βx,lim')];
     if(!equilibrado)r.verificacoes.find(function(v){return v.id==='ductilidade';}).situacao='INCONCLUSIVO';

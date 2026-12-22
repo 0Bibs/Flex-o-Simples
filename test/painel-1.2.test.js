@@ -61,7 +61,7 @@ test('1.2: elemento e unico identificador exportado e e escapado',()=>{
 });
 test('1.2: rotulos matematicos tem subscrito real no vetor',()=>{
   const svg=P.montar(F.dimensionar(base),options);
-  assert.match(svg,/baseline-shift="-[0-9.]+" font-size="[0-9.]+"/);assert.match(svg,/>s,adotada<\/tspan>/);
+  assert.match(svg,/baseline-shift="-[0-9.]+" font-size="[0-9.]+"/);assert.match(svg,/>s,adotado<\/tspan>/);
 });
 test('1.2: dados em kN.m aparecem convertidos, com convencao explicita',()=>{
   const svg=clean(P.montar(F.dimensionar(base),{...options,unidade:'knm'}));

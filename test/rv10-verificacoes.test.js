@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = {};
-for (const f of ['norma', 'flexao', 'entrada-flexao', 'verificacao-flexao', 'cisalhamento', 'verificacao-cisalhamento', 'resumo-horizontal'])
+for (const f of ['norma', 'flexao', 'entrada-flexao', 'verificacao-flexao', 'cisalhamento', 'verificacao-cisalhamento', 'armadura', 'prancheta', 'resumo-horizontal'])
   new Function('globalThis', fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'))(S);
 const { Norma, Flexao, VerificacaoCisalhamento: C, ResumoHorizontal: R } = S.FS;
 const cis = x => C.calcular({ modo: 'CORTANTE', operacao: 'dimensionar', fck: 30, fyk: 500, gammaC: 1.4, gammaS: 1.15,

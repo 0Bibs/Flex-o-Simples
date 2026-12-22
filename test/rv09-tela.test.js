@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const S = {};
-for (const f of ['norma', 'flexao', 'entrada-flexao', 'verificacao-flexao', 'cisalhamento', 'verificacao-cisalhamento', 'resumo-horizontal'])
+for (const f of ['norma', 'flexao', 'entrada-flexao', 'verificacao-flexao', 'cisalhamento', 'verificacao-cisalhamento', 'armadura', 'prancheta', 'resumo-horizontal'])
   new Function('globalThis', fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'))(S);
 const { Flexao, VerificacaoFlexao, ResumoHorizontal: R, VerificacaoCisalhamento } = S.FS;
 const viga = { norma: '2023', fck: 30, fyk: 500, tipoAco: 'A', gammaC: 1.4, gammaS: 1.15, gammaF: 1.4,
@@ -23,11 +23,11 @@ test('RV09: a tela larga desenha condicao, demanda e capacidade nas duas abas', 
     for (const m of [viga, { ...viga, secao: 'T', Msd: 28 }]) {
       const f = R.flexao(Flexao.dimensionar(m), { unidade: 'kgfm', norma: '2023', larguraTela: L });
       assert.equal(largura(f), L); assert.ok(!/NaN|undefined/.test(f));
-      if (L >= 1317) for (const t of ['Condição', 'Demanda', 'Capacidade']) assert.ok(limpo(f).includes(t), t + ' ' + L);
+      for (const t of ['Condição', 'Demanda', 'Capacidade']) assert.ok(limpo(f).includes(t), t + ' ' + L);
     }
     const c = R.cisalhamento(VerificacaoCisalhamento.calcular(vt), { unidade: 'tf', larguraTela: L });
     assert.equal(largura(c), L); assert.ok(!/NaN|undefined/.test(c));
-    assert.equal(limpo(c).includes('Condição'), L >= 1300);
+    for (const t of ['Condição', 'Demanda', 'Capacidade']) assert.ok(limpo(c).includes(t), t + ' ' + L);
   }
 });
 test('RV09: a largura da tela nao chega a folha de 165 mm', () => {
@@ -37,11 +37,11 @@ test('RV09: a largura da tela nao chega a folha de 165 mm', () => {
   const c = VerificacaoCisalhamento.calcular(vt), a2 = R.cisalhamento(c, op); R.cisalhamento(c, { ...op, larguraTela: 1857 });
   assert.equal(largura(a2), 1000); assert.equal(R.cisalhamento(c, op), a2);
 });
-test('RV09: o rotulo da linha neutra cabe no concreto', () => {
-  const rotulo = bw => /x = |LN/.exec(limpo(R.flexao(Flexao.dimensionar({ ...viga, bw, bf: bw, Msd: 2 }), { unidade: 'tfm' })).split('Bloco')[0].replace(/βx.*/, ''));
-  assert.ok(limpo(R.flexao(Flexao.dimensionar({ ...viga, bw: 60 }), { unidade: 'tfm' })).includes('LN · x = '));
-  assert.ok(!limpo(R.flexao(Flexao.dimensionar(viga), { unidade: 'tfm' })).includes('LN · x = '));
-  assert.ok(rotulo(20));
+test('RV09: a linha neutra e a profundidade x aparecem em qualquer largura de alma', () => {
+  for (const bw of [12, 20, 60, 100]) {
+    const t = R.flexao(Flexao.dimensionar({ ...viga, bw, bf: bw, Msd: 2 }), { unidade: 'tfm' }).replace(/<[^>]*>/g, '|');
+    assert.ok(/\|LN\|/.test(t), 'LN ' + bw); assert.ok(/\|x = \d+/.test(t), 'x ' + bw);
+  }
 });
 test('RV09: aviso troca o ponto decimal sem corromper o item da norma', () => {
   const f = t => S.FS.EntradaFlexao.decimais(t, v => v.toFixed(2).replace('.', ','));

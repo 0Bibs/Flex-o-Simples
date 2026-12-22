@@ -1,4 +1,4 @@
-# Flexão Simples 1.2.0 · RV10
+# Flexão Simples 1.2.0 · RV11
 
 Flexão simples, cortante e torção em concreto armado pela NBR 6118. Abra `index.html` no Edge ou Chrome; não há instalação.
 
@@ -15,13 +15,13 @@ Não verifica: fissuração, flecha, alojamento e ancoragem. Recusa γc ou γs m
 
 Resultados da RV08 a refazer: torção com θ ≠ 45°, seções com d/h < 0,8 em que a armadura mínima governa, e concreto acima de C40.
 
-- O que mudou: `REVISAO-RV10.md` e `REVISAO-RV09.md`
+- O que mudou: `REVISAO-RV11.md` (visual e uso), `REVISAO-RV10.md` e `REVISAO-RV09.md` (verificações e motores)
 - Testes: `node --test`
 - Depois de alterar arquivos do aplicativo: `node scripts/atualizar-cache.cjs`
 
 ---
 
-O texto a seguir é o da RV02 e fica como histórico; o que ele diz sobre composição da folha e motores não vale para as revisões RV09 e RV10.
+O texto a seguir é o da RV02 e fica como histórico; o que ele diz sobre composição da folha e motores não vale para as revisões RV09 a RV11.
 
 # Flexão Simples 1.2.0 — revisão visual RV02
 

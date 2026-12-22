@@ -161,7 +161,7 @@
   /* Largura de um texto, para decidir a divisao em colunas. O canvas mede
      com a mesma fonte da folha, entao o resultado e exato; a estimativa por
      caractere so entra quando nao ha canvas (nos testes, fora do navegador). */
-  var FONTE = '"Segoe UI",Tahoma,Geneva,Verdana,sans-serif';
+  var FONTE = '"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif';
   function medir(texto, tam) {
     if (medir.ctx === undefined) {
       try { medir.ctx = document.createElement('canvas').getContext('2d'); }
@@ -514,7 +514,7 @@
     var altura = Math.ceil(y);
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + LARG + '" height="' + altura +
       '" viewBox="0 0 ' + LARG + ' ' + altura + '">' +
-      '<style>text{font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif}' +
+      '<style>text{font-family:"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif}' +
       ESTILO_DESENHOS + '</style>' +
       '<rect width="' + LARG + '" height="' + altura + '" fill="#ffffff"/>' +
       corpo + '</svg>';
@@ -729,7 +729,7 @@
       if (!principal || !/^painel/.test(principal.getAttribute('data-layout') || '')) painel.insertBefore(campo, bBaixar.parentNode);
       var bSvg = document.createElement('button');
       bSvg.type = 'button'; bSvg.id = 'btBaixarSvg';
-      bSvg.className = 'botao botao-mini'; bSvg.textContent = 'Baixar SVG';
+      bSvg.className = 'bt'; bSvg.textContent = 'Baixar SVG';
       bSvg.addEventListener('click', baixarSvg); bBaixar.parentNode.appendChild(bSvg);
       var nota = document.createElement('p'); nota.className = 'nota';
       nota.textContent = 'Versão ' + VERSAO + ' · PNG 2000 px · largura nominal 165 mm. ' +

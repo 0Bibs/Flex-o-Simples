@@ -34,8 +34,8 @@ test('todo id usado pela interface existe na pagina', () => {
 
 test('os ids de saida do relatorio existem', () => {
   const ids = idsDoHtml();
-  ['repResultados', 'repAvisos', 'repArmadura', 'repComparacao', 'repEquilibrio',
-    'repDominios', 'repGeral', 'repGeometria', 'repMateriais', 'repEsforcos',
+  ['painelResumo', 'faixaResultado', 'repAvisos', 'repDiagrama', 'repMarcha', 'opcoesArmadura',
+    'notaDistribuicao', 'statusSit', 'outAsCalc', 'outAsNec', 'outAsAdotado',
     'outRhoMin', 'outAsMin', 'outAsMax', 'outMdMin'].forEach(function (id) {
     assert.ok(ids.has(id), 'faltou #' + id);
   });
@@ -50,7 +50,10 @@ test('os scripts sao carregados na ordem de dependencia', () => {
     'js/desenho-dominios.js',
     'js/entrada-flexao.js',
     'js/verificacao-flexao.js',
+    'js/armadura.js',
+    'js/prancheta.js',
     'js/resumo-horizontal.js',
+    'js/marcha-flexao.js',
     'js/painel-flexao.js',
     'js/app.js',
     'js/exportar.js',

@@ -19,32 +19,26 @@
 
 <div class="janela">
 
-  <!-- ------------------------------------------------ barra superior -->
-  <header class="titulo-janela">
-    <div class="marca-app">
-      <span class="jicone">FS</span>
-      <div class="marca-txt">
-        <strong>Flexão Simples</strong>
-        <span class="jtitulo">Momento fletor resistente e área de armadura · seção retangular ou T</span>
-      </div>
+  <!-- ------------------------------------------------ cabeçalho -->
+  <header class="cabecalho">
+    <div class="marca-txt">
+      <strong>Flexão Simples</strong>
+      <span class="subtitulo">v1.2.0 / RV11 · NBR 6118 · cm, MPa · 10 N = 1 kgf</span>
     </div>
-    <nav class="abas" aria-label="Ferramentas">
-      <a href="index.html" class="ativa" aria-current="page">Flexão</a>
-      <a href="cisalhamento/index.html">Cortante/Torção</a>
-    </nav>
-    <button type="button" class="bt-tema" id="btTema">Clássico</button>
-    <span class="versao-janela">v1.2.0 · RV10</span>
+    <div class="cab-campo">
+      <label for="idElemento">Elemento</label>
+      <input type="text" id="idElemento" maxlength="120" placeholder="Título do elemento">
+    </div>
+    <span id="statusSit" class="selo" role="status"></span>
   </header>
 
-  <nav class="barra-ferramentas" aria-label="Dados e resultados">
-    <span class="rotulo-barra">Ir para</span>
-    <button type="button" data-foco="bw">Geometria <kbd>F2</kbd></button>
-    <button type="button" data-foco="fck">Materiais <kbd>F3</kbd></button>
-    <button type="button" data-foco="asArea">Armaduras <kbd>F4</kbd></button>
-    <button type="button" data-foco="msd">Esforços <kbd>F5</kbd></button>
+  <nav class="faixa-abas" aria-label="Ferramentas">
+    <a href="index.html" class="ativa" aria-current="page"><b>1</b> Flexão</a>
+    <a href="cisalhamento/index.html"><b>2</b> Cortante / Torção</a>
     <span class="espaco"></span>
-    <button type="button" id="btRecalcular">Recalcular <kbd>F9</kbd></button>
-    <button type="button" id="btExportarPainel" class="primario">Copiar resumo</button>
+    <button type="button" class="bt-tema" id="btTema">Clássico</button>
+    <button type="button" class="bt" id="btRecalcular">Recalcular <kbd>F9</kbd></button>
+    <button type="button" class="bt primario" id="btExportarPainel">Copiar resumo</button>
   </nav>
 
   <div class="conteudo">
@@ -52,232 +46,206 @@
     <!-- ------------------------------------------------ painel de dados -->
     <aside class="painel">
 
-      <div class="campo-larga operacao-calculo"><label for="operacao">Operação</label>
-        <select id="operacao"><option value="dimensionar">Dimensionar por MSd</option><option value="conferir">Verificar As adotada × MSd</option><option value="capacidade">Calcular somente capacidade</option></select></div>
-      <div class="linha-norma">
-        <label for="norma">Norma</label>
-        <select id="norma">
-          <option value="2023">ABNT NBR 6118:2023</option>
-          <option value="2014">ABNT NBR 6118:2014</option>
-        </select>
+      <p class="legenda"><i class="lg-ent"></i>entrada <i class="lg-sug"></i>vazio = sugestão <i class="lg-cal"></i>calculado <i class="lg-res"></i>resultado</p>
+
+      <div class="segmentos" role="radiogroup" aria-label="O que calcular">
+        <label><input type="radio" name="operacao" value="dimensionar" checked><span>Armadura para M<sub>Sd</sub></span></label>
+        <label><input type="radio" name="operacao" value="capacidade"><span>Só capacidade M<sub>Rd</sub></span></label>
       </div>
 
-      <section class="grupo aberto">
-        <h2 class="cab"><span class="chev"></span><strong>Materiais</strong></h2>
-        <div class="corpo grade-2">
-          <div class="campo">
-            <label for="fck">f<sub>ck</sub></label>
-            <input type="number" id="fck" value="30" step="5" min="10" max="90">
-            <span class="un">MPa</span>
+      <section class="grupo">
+        <h2 class="cab"><strong>Seção</strong><span class="ref"><kbd>F2</kbd></span></h2>
+        <div class="corpo">
+          <div class="segmentos" role="radiogroup" aria-label="Forma da seção">
+            <label><input type="radio" name="secao" value="RET" checked><svg viewBox="0 0 40 46" class="pic"><rect x="12" y="3" width="16" height="40"/></svg>Retangular</label>
+            <label><input type="radio" name="secao" value="T"><svg viewBox="0 0 40 46" class="pic"><path d="M3 3 H37 V14 H26 V43 H14 V14 H3 Z"/></svg>Seção T</label>
           </div>
-          <div class="campo">
-            <label for="gammaC">γ<sub>c</sub></label>
-            <input type="number" id="gammaC" value="1.4" step="0.05" min="1">
-            <span class="un"></span>
-          </div>
-          <div class="campo">
-            <label for="fyk">f<sub>yk</sub></label>
-            <input type="number" id="fyk" value="500" step="10" min="1">
-            <span class="un">MPa</span>
-          </div>
-          <div class="campo">
-            <label for="gammaS">γ<sub>s</sub></label>
-            <input type="number" id="gammaS" value="1.15" step="0.05" min="1">
-            <span class="un"></span>
-          </div>
-          <div class="campo campo-largo">
-            <label for="tipoAco">Tipo de aço</label>
-            <select id="tipoAco">
-              <option value="A">A · CA-25 e CA-50</option>
-              <option value="B">B · CA-60</option>
-            </select>
-            <span class="un"></span>
-          </div>
-        </div>
-      </section>
-
-      <section class="grupo aberto">
-        <h2 class="cab"><span class="chev"></span>Geometria / Seção</h2>
-        <div class="corpo grade-2">
-          <div class="secoes" role="radiogroup" aria-label="Forma da seção">
-            <label class="sec-op" data-rotulo="Retangular" title="Seção retangular">
-              <input type="radio" name="secao" value="RET" checked aria-label="Seção retangular">
-              <svg viewBox="0 0 40 46" class="pic"><rect x="12" y="3" width="16" height="40"/></svg>
-            </label>
-            <label class="sec-op" data-rotulo="Seção T" title="Seção T">
-              <input type="radio" name="secao" value="T" aria-label="Seção T">
-              <svg viewBox="0 0 40 46" class="pic"><path d="M3 3 H37 V14 H26 V43 H14 V14 H3 Z"/></svg>
-            </label>
-          </div>
-          <div class="campo">
-            <label for="bw">b<sub>w</sub></label>
+          <div class="ln">
+            <label for="bw"><span>Largura da alma</span><b>b<sub>w</sub></b></label>
             <input type="number" id="bw" value="20" step="1" min="1">
             <span class="un">cm</span>
           </div>
-          <div class="campo">
-            <label for="h">h</label>
-            <input type="number" id="h" value="49" step="1" min="0.01" aria-describedby="notaGeometria">
-            <span class="un">cm</span>
-          </div>
-          <div class="campo so-t">
-            <label for="bf">b<sub>f</sub></label>
+          <div class="ln so-t">
+            <label for="bf"><span>Largura da mesa</span><b>b<sub>f</sub></b></label>
             <input type="number" id="bf" value="80" step="1" min="1">
             <span class="un">cm</span>
           </div>
-          <div class="campo so-t">
-            <label for="hf">h<sub>f</sub></label>
+          <div class="ln so-t">
+            <label for="hf"><span>Altura da mesa</span><b>h<sub>f</sub></b></label>
             <input type="number" id="hf" value="10" step="1" min="0">
             <span class="un">cm</span>
           </div>
-          <div class="campo">
-            <label for="d">d</label>
+          <div class="ln">
+            <label for="h"><span>Altura total</span><b>h</b></label>
+            <input type="number" id="h" value="49" step="1" min="0.01" aria-describedby="notaGeometria">
+            <span class="un">cm</span>
+          </div>
+          <div class="ln">
+            <label for="d"><span>Altura útil</span><b>d</b></label>
             <input type="number" id="d" value="45" step="1" min="1">
             <span class="un">cm</span>
           </div>
-          <div class="campo">
-            <label for="dl">d′</label>
+          <div class="ln">
+            <label for="dl"><span>Face ao centro do aço</span><b>d′</b></label>
             <input type="number" id="dl" value="4" step="0.5" min="0" aria-describedby="notaGeometria">
             <span class="un">cm</span>
           </div>
-          <p class="nota" id="notaGeometria"><b>h = d + d′.</b> Alterar h ou d′ recalcula d;
-            alterar d recalcula h. d′ é o afastamento da face ao centro da armadura,
-            já incluindo cobrimento, estribo e posição das barras. O modelo mantém
-            o mesmo afastamento nas duas faces.</p>
-        </div>
-      </section>
-
-      <section class="grupo aberto sem-linha">
-        <h2 class="cab cab-azul">Esforço solicitante</h2>
-        <div class="corpo">
-          <div class="campo unidade-momento">
-            <label for="unidadeMomento">Unidade</label>
-            <select id="unidadeMomento" aria-describedby="notaUnidade">
-              <option value="kgfm" selected>kgf·m</option>
-              <option value="tfm">tf·m</option><option value="knm">kN·m</option>
-            </select>
-          </div>
-          <div class="esforco-cab">
-            <span>M<sub>sd</sub></span><span>=</span><span>M<sub>sk</sub></span>
-            <span>×</span><span>γ<sub>f</sub></span>
-          </div>
-          <div class="esforco">
-            <input type="number" id="msd" value="3.22" step="0.01" aria-label="Msd">
-            <span class="op">=</span>
-            <input type="number" id="msk" value="2.30" step="0.01" aria-label="Msk">
-            <span class="op">×</span>
-            <input type="number" id="gammaF" value="1.4" step="0.05" min="1" aria-label="γf">
-          </div>
-          <p class="nota" id="notaUnidade">Conversão legada: 1 tf·m = 10 kN·m.
-            Trocar a unidade converte os valores; não altera o caso de carga. Apresentação com até duas casas decimais; precisão interna preservada.</p>
-          <button type="button" class="botao" id="btDimensionar">
-            <span>M<sub>sd</sub></span> <span class="seta">→</span> <span>A<sub>s</sub></span>
-          </button>
-        </div>
-      </section>
-
-      <section class="grupo aberto sem-cab">
-        <h2 class="cab cab-simples">Armadura adotada</h2>
-        <div class="corpo">
-          <div class="armaduras">
-            <span class="rot-as">A<sub>s</sub></span>
-            <div class="opcoes">
-              <label class="op-linha">
-                <input type="radio" name="modoAs" value="area" checked aria-label="Informar a área">
-                <input type="number" id="asArea" class="amarelo" value="1.68" step="0.01" aria-label="Área As">
-                <span class="un">cm²</span>
-              </label>
-              <label class="op-linha">
-                <input type="radio" name="modoAs" value="barras" aria-label="Informar barras">
-                <input type="number" id="nBarras" value="2" step="1" min="1" aria-label="Número de barras">
-                <span class="mini">Ø</span>
-                <select id="diamBarras" class="diam" aria-label="Diâmetro das barras"></select>
-                <span class="un">mm</span>
-              </label>
-              <label class="op-linha">
-                <input type="radio" name="modoAs" value="esp" aria-label="Informar espaçamento">
-                <span class="mini">Ø</span>
-                <select id="diamEsp" class="diam" aria-label="Diâmetro para espaçamento"></select>
-                <span class="mini">mm c/</span>
-                <input type="number" id="espacamento" value="0" step="1" min="0" aria-label="Espaçamento">
-                <span class="un">cm</span>
-              </label>
-            </div>
-          </div>
-          <div class="campo campo-asl">
-            <label for="aslArea" title="Armadura comprimida, no nível d′">A<sub>s</sub>′ comprimida</label>
-            <input type="number" id="aslArea" class="amarelo" value="0.00" step="0.01">
-            <span class="un">cm²</span>
-          </div>
-          <button type="button" class="botao botao-sec" id="btVerificar">
-            <span>Verificar A<sub>s</sub> adotada × M<sub>Sd</sub></span>
-          </button>
+          <p class="nota" id="notaGeometria">h = d + d′, igual nas duas faces. d′ inclui cobrimento, estribo e meia barra.</p>
         </div>
       </section>
 
       <section class="grupo">
-        <h2 class="cab"><span class="chev"></span>Armadura mínima</h2>
-        <div class="corpo grade-2">
-          <label class="checa">
-            <input type="checkbox" id="usarMin" checked> Adotar armadura mínima
-          </label>
-          <div class="campo">
-            <label for="outRhoMin">ρ<sub>mín</sub></label>
-            <output id="outRhoMin" class="amarelo saida"></output>
-            <span class="un">%</span>
+        <h2 class="cab"><strong>Materiais</strong><span class="ref">item 8.2 <kbd>F3</kbd></span></h2>
+        <div class="corpo">
+          <div class="ln">
+            <label for="fck"><span>Concreto</span><b>f<sub>ck</sub></b></label>
+            <input type="number" id="fck" value="30" step="5" min="10" max="90">
+            <span class="un">MPa</span>
           </div>
-          <div class="campo">
-            <label for="outAsMin">A<sub>s,mín</sub></label>
-            <output id="outAsMin" class="amarelo saida"></output>
-            <span class="un">cm²</span>
+          <div class="ln">
+            <label for="fyk"><span>Aço</span><b>f<sub>yk</sub></b></label>
+            <input type="number" id="fyk" value="500" step="10" min="1">
+            <span class="un">MPa</span>
           </div>
-          <div class="campo">
-            <label for="outAsMax">A<sub>s,máx</sub></label>
-            <output id="outAsMax" class="amarelo saida"></output>
-            <span class="un">cm²</span>
+          <div class="ln ln-sel">
+            <label for="tipoAco"><span>Classe do aço</span><b></b></label>
+            <select id="tipoAco"><option value="A">A · CA-25 e CA-50</option><option value="B">B · CA-60</option></select>
+            <span class="un"></span>
           </div>
-          <div class="campo">
-            <label for="outMdMin">M<sub>d,mín</sub></label>
-            <output id="outMdMin" class="amarelo saida"></output>
-            <span class="un" data-unidade-momento>tf·m</span>
+          <div class="ln ln-par">
+            <span class="desc">Coeficientes</span><b><label for="gammaC">γ<sub>c</sub></label> · <label for="gammaS">γ<sub>s</sub></label></b>
+            <span class="par"><input type="number" id="gammaC" value="1.4" step="0.05" min="1"><input type="number" id="gammaS" value="1.15" step="0.05" min="1"></span><span class="un"></span>
           </div>
         </div>
       </section>
 
       <section class="grupo">
-        <h2 class="cab"><span class="chev"></span>Armadura dupla</h2>
-        <div class="corpo grade-2">
-          <label class="checa">
-            <input type="checkbox" id="usarDupla" checked> Permitir armadura dupla
-          </label>
-          <div class="campo">
-            <label for="betaXLim">β<sub>x,lim</sub></label>
+        <h2 class="cab"><strong>Esforço solicitante</strong><span class="ref"><label for="unidadeMomento">unidade</label> <select id="unidadeMomento"><option value="kgfm" selected>kgf·m</option><option value="tfm">tf·m</option><option value="knm">kN·m</option></select> <kbd>F5</kbd></span></h2>
+        <div class="corpo">
+          <div class="ln">
+            <label for="msk"><span>Momento característico</span><b>M<sub>Sk</sub></b></label>
+            <input type="number" id="msk" value="2.30" step="0.01">
+            <span class="un"><span data-unidade-momento>kgf·m</span></span>
+          </div>
+          <div class="ln">
+            <label for="gammaF"><span>Coeficiente</span><b>γ<sub>f</sub></b></label>
+            <input type="number" id="gammaF" value="1.4" step="0.05" min="1">
+            <span class="un"></span>
+          </div>
+          <div class="ln">
+            <label for="msd"><span>Momento de cálculo</span><b>M<sub>Sd</sub></b></label>
+            <input type="number" id="msd" value="3.22" step="0.01">
+            <span class="un"><span data-unidade-momento>kgf·m</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="grupo grupo-forte">
+        <h2 class="cab"><strong>Armadura calculada</strong><span class="ref">item 17.3.5</span></h2>
+        <div class="corpo">
+          <div class="ln">
+            <label for="outAsCalc"><span>Pelo momento</span><b>A<sub>s,calc</sub></b></label>
+            <output id="outAsCalc" class="saida"></output>
+            <span class="un">cm²</span>
+          </div>
+          <div class="ln">
+            <label for="outAsMin"><span>Mínima</span><b>A<sub>s,mín</sub></b></label>
+            <output id="outAsMin" class="saida"></output>
+            <span class="un">cm²</span>
+          </div>
+          <div class="ln">
+            <label for="outAsNec"><span>Necessária</span><b>A<sub>s,nec</sub></b></label>
+            <output id="outAsNec" class="saida resultado"></output>
+            <span class="un">cm²</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="grupo grupo-forte">
+        <h2 class="cab"><strong>Armadura adotada</strong><span class="ref">item 18.3.2 <kbd>F4</kbd></span></h2>
+        <div class="corpo">
+          <div class="segmentos" role="radiogroup" aria-label="Como informar a armadura">
+            <label><input type="radio" name="modoAs" value="barras" checked>Barras</label>
+            <label><input type="radio" name="modoAs" value="esp">Espaçamento</label>
+            <label><input type="radio" name="modoAs" value="area">Área</label>
+          </div>
+          <div class="ln ln-dist m-barras">
+            <span class="desc">Tracionada</span><b>A<sub>s</sub></b>
+            <span class="dist"><input type="number" id="nBarras" step="1" min="0" aria-label="Número de barras tracionadas"><i>Ø</i><select id="diamBarras" aria-label="Diâmetro das barras tracionadas"></select></span><span class="un">mm</span>
+          </div>
+          <div class="ln ln-dist m-esp">
+            <span class="desc">Tracionada</span><b>A<sub>s</sub></b>
+            <span class="dist"><i>Ø</i><select id="diamEsp" aria-label="Diâmetro para espaçamento"></select><i>c/</i><input type="number" id="espacamento" step="0.5" min="0" aria-label="Espaçamento"></span><span class="un">cm</span>
+          </div>
+          <div class="ln m-area">
+            <label for="asArea"><span>Tracionada</span><b>A<sub>s</sub></b></label>
+            <input type="number" id="asArea" step="0.01" min="0">
+            <span class="un">cm²</span>
+          </div>
+          <div class="ln ln-dist m-barras m-esp">
+            <span class="desc">Comprimida</span><b>A′<sub>s</sub></b>
+            <span class="dist"><input type="number" id="nBarrasL" step="1" min="0" aria-label="Número de barras comprimidas"><i>Ø</i><select id="diamBarrasL" aria-label="Diâmetro das barras comprimidas"></select></span><span class="un">mm</span>
+          </div>
+          <div class="ln m-area">
+            <label for="aslArea"><span>Comprimida</span><b>A′<sub>s</sub></b></label>
+            <input type="number" id="aslArea" step="0.01" min="0">
+            <span class="un">cm²</span>
+          </div>
+          <div class="ln">
+            <label for="outAsAdotado"><span>Adotada</span><b>A<sub>s,adotado</sub></b></label>
+            <output id="outAsAdotado" class="saida resultado"></output>
+            <span class="un">cm²</span>
+          </div>
+          <p class="nota" id="notaDistribuicao"></p>
+          <button type="button" class="bt bt-largo" id="btSugestao">Voltar à sugestão</button>
+        </div>
+      </section>
+
+      <section class="grupo">
+        <h2 class="cab"><strong>Critérios e limites</strong><span class="ref">itens 14.6.4.3 e 17.3.5</span></h2>
+        <div class="corpo">
+          <div class="ln ln-sel">
+            <label for="norma"><span>Norma</span><b></b></label>
+            <select id="norma"><option value="2023">NBR 6118:2023</option><option value="2014">NBR 6118:2014</option></select>
+            <span class="un"></span>
+          </div>
+          <label class="checa"><input type="checkbox" id="usarMin" checked> Adotar a armadura mínima</label>
+          <label class="checa"><input type="checkbox" id="usarDupla" checked> Permitir armadura dupla</label>
+          <div class="ln">
+            <label for="betaXLim"><span>Ductilidade</span><b>β<sub>x,lim</sub></b></label>
             <input type="number" id="betaXLim" value="0.45" step="0.01" min="0.05" max="1" aria-describedby="notaBeta">
             <span class="un"></span>
+          </div>
+          <div class="ln">
+            <label for="outRhoMin"><span>Taxa mínima</span><b>ρ<sub>mín</sub></b></label>
+            <output id="outRhoMin" class="saida"></output>
+            <span class="un">%</span>
+          </div>
+          <div class="ln">
+            <label for="outMdMin"><span>Momento mínimo</span><b>M<sub>d,mín</sub></b></label>
+            <output id="outMdMin" class="saida"></output>
+            <span class="un"><span data-unidade-momento>kgf·m</span></span>
+          </div>
+          <div class="ln">
+            <label for="outAsMax"><span>Máxima, 4 % A<sub>c</sub></span><b>A<sub>s,máx</sub></b></label>
+            <output id="outAsMax" class="saida"></output>
+            <span class="un">cm²</span>
           </div>
           <p class="nota" id="notaBeta"></p>
         </div>
       </section>
 
-      <section class="grupo aberto">
-        <h2 class="cab"><span class="chev"></span>Elemento e exportação</h2>
+      <section class="grupo">
+        <h2 class="cab"><strong>Exportação</strong><span class="ref">largura 165 mm</span></h2>
         <div class="corpo">
-          <div class="campo campo-id">
-            <label for="idElemento">Elemento</label>
-            <input type="text" id="idElemento" maxlength="120" placeholder="Título do elemento">
-          </div>
-          <div class="campo campo-larga composicao-documento">
-            <label for="composicaoDocumento">Composição do resumo</label>
-            <select id="composicaoDocumento"><option value="compacta">Horizontal — seção, diagrama e esforços</option></select>
-          </div>
           <div class="export-botoes">
-            <button type="button" class="botao botao-mini" id="btBaixarImagem">Baixar imagem</button>
-            <button type="button" class="botao botao-mini" id="btCopiarImagem">Copiar resumo</button>
-            <button type="button" class="botao botao-mini" id="btPreviaDocumento">Prévia 165 mm</button>
-            <button type="button" class="botao botao-mini" id="btRelatorioCompleto">Relatório completo</button>
+            <button type="button" class="bt" id="btCopiarImagem">Copiar resumo</button>
+            <button type="button" class="bt" id="btBaixarImagem">Baixar imagem</button>
+            <button type="button" class="bt" id="btPreviaDocumento">Prévia 165 mm</button>
+            <button type="button" class="bt" id="btRelatorioCompleto">Relatório completo</button>
           </div>
           <p class="nota" id="dimensoesDocumento" aria-live="polite"></p>
           <p class="export-aviso" id="exportAviso" role="status"></p>
-
         </div>
       </section>
 
@@ -288,44 +256,30 @@
           data-descricao="Dimensionamento armaduras longitudinais em concreto armado.">
       <h1 class="somente-leitura">Flexão simples</h1>
       <div id="faixaResultado" class="faixa-resultado" aria-live="polite"></div>
-      <div id="painelResumo" class="painel-svg" aria-live="polite"></div>
-      <div class="graficos-tecnicos">
-        <section class="cartao-grafico"><h2>Equilíbrio da seção</h2><div class="figura" id="repEquilibrio"></div></section>
-        <section class="cartao-grafico"><h2>Deformação / domínios</h2><div class="figura" id="repDominios"></div></section>
+      <div id="painelResumo" class="painel-svg"></div>
+      <div class="cartoes">
+        <section class="cartao cartao-opcoes">
+          <h2>Distribuição: opções<span class="ref">clique para adotar</span></h2>
+          <div class="rolagem" id="opcoesArmadura"></div>
+        </section>
+        <section class="cartao">
+          <h2><span>Diagrama M<sub>Rd</sub> × A<sub>s</sub></span><span class="ref">estado-limite último</span></h2>
+          <div class="figura" id="repDiagrama"></div>
+        </section>
       </div>
-      <details id="detalhesMemorial" class="detalhes-memorial">
-        <summary>Dados do cálculo (memorial)</summary>
+      <details id="detalhesMemorial" class="cartao detalhes-memorial">
+        <summary>Marcha de cálculo</summary>
         <div id="relatorioTexto">
           <div id="repAvisos"></div>
-      <h2>Dados</h2>
-      <h3>Informações gerais</h3>
-      <div class="bloco" id="repGeral"></div>
-      <h3>Geometria</h3>
-      <div class="bloco" id="repGeometria"></div>
-      <h3>Materiais</h3>
-      <div class="bloco" id="repMateriais"></div>
-      <h3>Esforços</h3>
-      <div class="bloco" id="repEsforcos"></div>
-      <hr>
-      <h2>Resultados</h2>
-
-      <div class="bloco" id="repResultados"></div>
-
-      <h2>Armadura</h2>
-      <div class="bloco" id="repArmadura"></div>
-      <div class="bloco destaque" id="repComparacao"></div>
-
-
+          <div class="bloco" id="repMarcha"></div>
         </div>
       </details>
-      <p class="rodape">Ferramenta de cálculo de seção.</p>
     </main>
 
   </div>
 
   <footer class="barra-status">
-    <span id="statusEsq">Flexão Simples 1.2.0 / RV10 • resumo da seção</span>
-    <span id="statusSit" class="status-sit"></span>
+    <span id="statusEsq">Flexão Simples 1.2.0 / RV11</span>
     <span id="statusInd" class="status-ind"></span>
     <span class="espaco"></span>
     <span id="statusDir">kgf·m · cm · MPa</span>
@@ -338,11 +292,14 @@
 <script src="js/desenho-dominios.js"></script>
 <script src="js/entrada-flexao.js"></script>
 <script src="js/verificacao-flexao.js"></script>
+<script src="js/armadura.js"></script>
+<script src="js/prancheta.js"></script>
 <script src="js/resumo-horizontal.js"></script>
+<script src="js/marcha-flexao.js"></script>
 <script src="js/painel-flexao.js"></script>
 <script src="js/app.js"></script>
 <script src="js/exportar.js"></script>
 <script src="js/tema.js"></script>
-<dialog id="previaDocumento" aria-labelledby="tituloPrevia"><div class="previa-barra"><strong id="tituloPrevia">Resumo documental — largura de 165 mm</strong><button type="button" id="fecharPrevia">Fechar</button></div><p id="metricasPrevia"></p><div id="folhaPrevia"></div></dialog>
+<dialog id="previaDocumento" aria-labelledby="tituloPrevia"><div class="previa-barra"><strong id="tituloPrevia">Resumo documental — largura de 165 mm</strong><button type="button" class="bt" id="fecharPrevia">Fechar</button></div><p id="metricasPrevia"></p><div id="folhaPrevia"></div></dialog>
 </body>
 </html>

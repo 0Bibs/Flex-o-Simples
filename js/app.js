@@ -1,404 +1,303 @@
 /* ---------------------------------------------------------------------------
-   Flexo Simples - interface
+   Flexão Simples — interface da aba Flexão
+
+   Um fluxo só: a ferramenta calcula As,calc e As,mín; o usuário escolhe a
+   distribuição. Campo de armadura vazio = sugestão, mostrada com moldura
+   tracejada. O que o usuário digita nunca é sobrescrito pelo cálculo.
    --------------------------------------------------------------------------- */
 (function () {
   'use strict';
 
-  var Flexao = window.FS.Flexao;
-  var Eq = window.FS.DesenhoEquilibrio;
-  var Dom = window.FS.DesenhoDominios;
-  var Entrada = window.FS.EntradaFlexao;
-  var Painel = window.FS.PainelFlexao;
-  var ultimoResultado = null;
-  var valoresExatos = Object.create(null);
-  function operacao(){return $('operacao').value;}
-  function recalcular(){if(operacao()==='dimensionar')dimensionar();else verificar();}
+  var FS = window.FS, Entrada = FS.EntradaFlexao, Painel = FS.PainelFlexao, Armadura = FS.Armadura, G = FS.Prancheta;
+  var ultimo = null;                       /* saída de Armadura.resolver mais a entrada */
+  var valoresExatos = Object.create(null); /* o campo mostra 2 casas; o cálculo usa o valor integral */
+  var betaAuto = true;
   var unidadeAnterior = 'tfm';
-  function unidade() { return $('unidadeMomento').value; }
-  function momento(v) { return Entrada.doMotor(v, unidade()); }
-  function rotuloMomento() { return Entrada.rotulo(unidade()); }
-  function preciso(v) { return Number.isFinite(v) ? v : ''; }
-
-  var BITOLAS = [5.0, 6.3, 8.0, 10.0, 12.5, 16.0, 20.0, 25.0, 32.0, 40.0];
-
-  var el = {};
-  var atualizando = false;
+  var DISTRIBUICAO = ['nBarras', 'espacamento', 'asArea', 'nBarrasL', 'aslArea'];
 
   function $(id) { return document.getElementById(id); }
-  function val(id) {if(Object.prototype.hasOwnProperty.call(valoresExatos,id))return valoresExatos[id];var v=Entrada.numero($(id).value);return v;}
-  function set(id,v){var x=typeof v==='number'?v:Entrada.numero(v);if(v===''||!Number.isFinite(x)){delete valoresExatos[id];$(id).value='';return;}valoresExatos[id]=x;$(id).value=x.toFixed(2);}
+  function escreve(id, html) { var e = $(id); if (e) e.innerHTML = html; }
+  function escreveTexto(id, texto) { var e = $(id); if (e) e.textContent = texto; }
+  function marcado(nome) { return document.querySelector('input[name="' + nome + '"]:checked').value; }
 
-  /* numero "limpo": inteiro sem casas, fracionario com ate 2 casas */
-  function num(v) {
-    if (!isFinite(v)) return '-';
-    if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
-    return (Math.round(v * 100) / 100).toString().replace('.', ',');
+  function val(id) {
+    if (Object.prototype.hasOwnProperty.call(valoresExatos, id)) return valoresExatos[id];
+    return Entrada.numero($(id).value);
   }
-  function dec(v, c) { return isFinite(v) ? v.toFixed(Math.min(c,2)).replace('.', ',') : '—'; }
+  function set(id, v) {
+    if (!Number.isFinite(v)) { delete valoresExatos[id]; $(id).value = ''; return; }
+    valoresExatos[id] = v;
+    $(id).value = id === 'msd' || id === 'msk' ? v.toFixed(2) : String(Number(v.toFixed(2)));
+  }
 
-  /* βx,lim acompanha a classe do concreto (item 14.6.4.3: 0,45 até C50 e
-     0,35 acima) enquanto o usuário não digitar outro valor. Campo vazio volta
-     ao automático. */
-  var betaAuto = true;
+  function unidade() { return $('unidadeMomento').value; }
+  function rotuloMomento() { return Entrada.rotulo(unidade()); }
+  function momento(v) { return G.fmt(Entrada.doMotor(v, unidade())); }
+  function capacidade() { return marcado('operacao') === 'capacidade'; }
+
+  /* βx,lim acompanha a classe do concreto (item 14.6.4.3: 0,45 até C50 e 0,35
+     acima) enquanto o usuário não digitar outro valor. */
   function sincronizarBeta() {
     var fck = val('fck');
-    if (betaAuto && fck > 0) set('betaXLim', window.FS.Norma.parametros(fck).betaXLim);
-    var n = $('notaBeta');
-    if (n) n.textContent = betaAuto ? 'Automático pela classe do concreto (item 14.6.4.3). Digite para alterar.' :
-      'Valor digitado. Apague o campo para voltar ao limite da norma.';
+    if (betaAuto && fck > 0) set('betaXLim', FS.Norma.parametros(fck).betaXLim);
+    escreveTexto('notaBeta', betaAuto ? 'βx,lim automático pela classe do concreto. Digite para alterar.' : 'βx,lim digitado. Apague o campo para voltar ao limite da norma.');
   }
 
-  /* ------------------------------------------------ leitura da interface */
-  function secaoAtual() {
-    return document.querySelector('input[name="secao"]:checked').value;
-  }
-  function modoAs() {
-    return document.querySelector('input[name="modoAs"]:checked').value;
-  }
-
-  function areaAsAtual() {
-    var m = modoAs();
-    if (m === 'barras') return Flexao.areaBarras(val('nBarras'), parseFloat($('diamBarras').value));
-    if (m === 'esp') return Flexao.areaEspacamento(parseFloat($('diamEsp').value), val('espacamento'));
-    return val('asArea');
-  }
-
+  /* ------------------------------------------------ leitura */
   function entrada() {
     return {
-      norma: $('norma').value,
-      fck: val('fck'),
-      fyk: val('fyk'),
-      tipoAco: $('tipoAco').value,
-      gammaC: val('gammaC'),
-      gammaS: val('gammaS'),
-      gammaF: val('gammaF'),
-      secao: secaoAtual(),
-      bw: val('bw'),
-      bf: val('bf'),
-      hf: val('hf'),
-      h: val('h'),
-      d: val('d'),
-      dl: val('dl'),
-      Msd: Entrada.paraMotor($('msd').value.trim()?val('msd'):NaN, unidade()),
-      As: areaAsAtual(),
-      Asl: val('aslArea'),
-      betaXLim: betaAuto ? window.FS.Norma.parametros(val('fck')).betaXLim : val('betaXLim'),
-      armaduraDupla: $('usarDupla').checked,
-      usarArmaduraMinima: $('usarMin').checked
+      norma: $('norma').value, fck: val('fck'), fyk: val('fyk'), tipoAco: $('tipoAco').value,
+      gammaC: val('gammaC'), gammaS: val('gammaS'), gammaF: val('gammaF'),
+      secao: marcado('secao'), bw: val('bw'), bf: val('bf'), hf: val('hf'), h: val('h'), d: val('d'), dl: val('dl'),
+      Msd: Entrada.paraMotor(val('msd'), unidade()),
+      betaXLim: betaAuto ? FS.Norma.parametros(val('fck')).betaXLim : val('betaXLim'),
+      armaduraDupla: $('usarDupla').checked, usarArmaduraMinima: $('usarMin').checked
     };
   }
+  function distribuicao() {
+    return { modoAs: marcado('modoAs'), nBarras: val('nBarras'), diamBarras: Number($('diamBarras').value),
+      diamEsp: Number($('diamEsp').value), espacamento: val('espacamento'), asArea: val('asArea'),
+      nBarrasL: val('nBarrasL'), diamBarrasL: Number($('diamBarrasL').value), aslArea: val('aslArea') };
+  }
 
-  function entradaValida(e, inverso) {
-    var erros = [];
-    if (!Entrada.coerente(e)) erros.push('Informe geometria coerente: h = d + d′, com h e d positivos e 0 ≤ d′ &lt; d.');
-    if (!(e.bw > 0)) erros.push('Informe b<sub>w</sub> maior que zero.');
-    if (!(e.d > 0)) erros.push('Informe d maior que zero.');
-    if (!(e.fck > 0)) erros.push('Informe f<sub>ck</sub> maior que zero.');
-    if (!(e.fyk > 0)) erros.push('Informe f<sub>yk</sub> maior que zero.');
-    if (!(e.gammaC > 0) || !(e.gammaS > 0)) erros.push('Coeficientes γ devem ser maiores que zero.');
-    window.FS.Norma.criticaMateriais(e).erros.forEach(function (m) { erros.push(m.replace(/γ([cs])/, 'γ<sub>$1</sub>')); });
+  function errosDe(e, dist) {
+    var a = [];
+    if (!(e.bw > 0)) a.push('Informe bw maior que zero.');
+    if (!(e.d > 0)) a.push('Informe d maior que zero.');
+    if (!(e.dl >= 0 && e.dl < e.d)) a.push('Informe 0 ≤ d′ < d.');
+    else if (!Entrada.coerente(e)) a.push('Informe geometria coerente: h = d + d′.');
+    if (!(e.fck >= 10 && e.fck <= 90)) a.push('Informe fck entre 10 e 90 MPa.');
+    if (!(e.fyk > 0)) a.push('Informe fyk maior que zero.');
+    if (!(e.gammaC > 0) || !(e.gammaS > 0)) a.push('Informe γc e γs maiores que zero.');
+    else a = a.concat(FS.Norma.criticaMateriais(e).erros);
     if (e.secao === 'T') {
-      if (!(e.bf >= e.bw)) erros.push('Na seção T, b<sub>f</sub> deve ser maior ou igual a b<sub>w</sub>.');
-      if (!(e.hf > 0)) erros.push('Na seção T, informe h<sub>f</sub> maior que zero.');
-      if (e.hf >= e.d + e.dl) erros.push('h<sub>f</sub> deve ser menor que a altura da seção.');
+      if (!(e.bf >= e.bw)) a.push('Na seção T, bf deve ser maior ou igual a bw.');
+      if (!(e.hf > 0)) a.push('Na seção T, informe hf maior que zero.');
+      if (e.hf >= e.d + e.dl) a.push('hf deve ser menor que a altura da seção.');
     }
-    if (!(e.betaXLim > 0 && e.betaXLim <= 1)) erros.push('Informe βx,lim entre zero (exclusivo) e um.');
-    if (e.fck > 90 || (e.fck > 0 && e.fck < 10)) erros.push('f<sub>ck</sub> deve estar na faixa implementada: 10 a 90 MPa.');
-    if (!(e.gammaF > 0)) erros.push('Informe γ<sub>f</sub> maior que zero.');
-    if (!(e.dl >= 0 && e.dl < e.d)) erros.push('Informe 0 ≤ d′ &lt; d.');
-    if (operacao()!=='capacidade' && (!Number.isFinite(e.Msd) || e.Msd < 0 || !$('msd').value.trim())) erros.push('Informe a magnitude não negativa do momento e oriente a seção para a face comprimida.');
-    if ((Number.isFinite(e.As)&&e.As < 0) || (Number.isFinite(e.Asl)&&e.Asl < 0)) erros.push('As áreas de armadura não podem ser negativas.');
-    if (inverso) {
-      var ids = modoAs() === 'area' ? ['asArea','aslArea'] : modoAs() === 'barras' ? ['nBarras','diamBarras','aslArea'] : ['diamEsp','espacamento','aslArea'];
-      ids.forEach(function(id){if (!$(id).value.trim() || !Number.isFinite(Entrada.numero($(id).value))) erros.push('Informe um valor válido em '+id+'. Zero e ausência de dado são distintos.');});
-      if(modoAs()==='barras' && (!Number.isInteger(val('nBarras')) || val('nBarras')<1)) erros.push('Informe quantidade inteira positiva de barras.');
-      if(modoAs()==='esp' && !(val('espacamento')>0)) erros.push('Informe espaçamento positivo.');
-    }
-    return erros;
+    if (!(e.betaXLim > 0 && e.betaXLim <= 1)) a.push('Informe βx,lim maior que zero e até 1.');
+    if (!(e.gammaF > 0)) a.push('Informe γf maior que zero.');
+    if (!capacidade() && !(e.Msd >= 0)) a.push('Informe MSd não negativo e oriente a seção com a face comprimida no topo.');
+
+    var barras = dist.modoAs === 'barras', nome = { nBarras: 'o número de barras', espacamento: 'o espaçamento', asArea: 'a área As' };
+    var id = barras ? 'nBarras' : dist.modoAs === 'esp' ? 'espacamento' : 'asArea', v = dist[id], digitado = $(id).value.trim() !== '';
+    if (!digitado && capacidade()) a.push('Informe ' + nome[id] + ': no cálculo da capacidade não há sugestão.');
+    if (digitado && (!(id === 'asArea' ? v >= 0 : v > 0) || (barras && !Number.isInteger(v)))) a.push(barras ? 'Informe um número inteiro e positivo de barras.' : 'Informe ' + nome[id] + ' com valor positivo.');
+    var idL = dist.modoAs === 'area' ? 'aslArea' : 'nBarrasL';
+    if ($(idL).value.trim() !== '' && (!(dist[idL] >= 0) || (idL === 'nBarrasL' && !Number.isInteger(dist[idL])))) a.push(idL === 'aslArea' ? 'As′ não pode ser negativa.' : 'Informe um número inteiro de barras em As′.');
+    return a;
   }
 
-  /* A imagem deve corresponder a um calculo valido, nunca ao ultimo
-     resultado que sobrou na tela antes de uma entrada incorreta. */
+  /* ------------------------------------------------ cálculo */
+  function calcular() {
+    var e = entrada(), dist = distribuicao(), cap = capacidade();
+    document.body.setAttribute('data-modo-as', dist.modoAs);
+    document.body.setAttribute('data-operacao', cap ? 'capacidade' : 'dimensionar');
+    document.body.classList.toggle('secao-t', e.secao === 'T');
+    ['msk', 'msd', 'gammaF'].forEach(function (id) { $(id).disabled = cap; });
+    var erros = errosDe(e, dist);
+    if (erros.length) return invalidar(erros);
+    try {
+      ultimo = Armadura.resolver(e, dist, cap); ultimo.e = e; ultimo.entrada = dist;
+    } catch (err) { return invalidar([err.message]); }
+    render();
+  }
+
+  /* A imagem deve corresponder a um cálculo válido, nunca ao último resultado
+     que sobrou na tela antes de uma entrada incorreta. */
   function estadoRelatorio(valido) {
-    var rel = $('relatorio');
-    rel.setAttribute('data-calculo-valido', String(valido));
-    ['btBaixarImagem', 'btCopiarImagem', 'btBaixarSvg', 'btExportarPainel', 'btRelatorioCompleto'].forEach(function (id) {
-      var b = $(id); if (b) b.disabled = !valido;
-    });
-    if (!valido) {
-      ultimoResultado = null;
-      rel.querySelectorAll('.bloco, .figura').forEach(function (b) { b.innerHTML = ''; });
-      document.querySelectorAll('.painel output').forEach(function (o) { o.textContent = '—'; });
-    }
+    $('relatorio').setAttribute('data-calculo-valido', String(valido));
+    ['btBaixarImagem', 'btCopiarImagem', 'btExportarPainel', 'btRelatorioCompleto'].forEach(function (id) { $(id).disabled = !valido; });
+    document.querySelectorAll('.cartoes, .detalhes-memorial').forEach(function (c) { c.hidden = !valido; });
+  }
+  function invalidar(erros) {
+    ultimo = null; estadoRelatorio(false);
+    document.querySelectorAll('.painel output').forEach(function (o) { o.textContent = '—'; o.removeAttribute('data-situacao'); });
+    ['repMarcha', 'repAvisos', 'repDiagrama', 'opcoesArmadura', 'notaDistribuicao'].forEach(function (id) { escreve(id, ''); });
+    sugestoes(null);
+    Painel.atualizar(null, erros, null);
+    escreve('faixaResultado', '<div class="aviso aviso-erro" role="alert"><strong>Corrija os dados para calcular:</strong><ul>' +
+      erros.map(function (m) { return '<li>' + G.html(m) + '</li>'; }).join('') + '</ul></div>');
+    pintaStatus();
   }
 
-  /* ------------------------------------------------ calculo e render */
-  function dimensionar() {
-    var e = entrada();
-    var erros = entradaValida(e);
-    if (erros.length) return render(null, erros);
-    var r = Flexao.dimensionar(e);
-    atualizando = true;
-    document.querySelector('input[name="modoAs"][value="area"]').checked = true;
-    set('asArea', preciso(r.As));
-    set('aslArea', preciso(r.Asl));
-    atualizando = false;
-    render(r, []);
-  }
+  /* ------------------------------------------------ apresentação */
+  function opcoesDesenho() { return Painel.opcoes(); }
 
-  function verificar() {
-    var e = entrada();
-    var erros = entradaValida(e, true);
-    if (erros.length) return render(null, erros);
-    var r = operacao()==='capacidade'?Flexao.verificar(e):window.FS.VerificacaoFlexao.verificar(e);
-    atualizando = true;
-    if(modoAs()!=='area')set('asArea', preciso(r.As));
-    atualizando = false;
-    render(r, []);
-  }
-
-  /* Same ordering as the SVG; formatting never determines the inequality. */
-  function comparacao(r, usaMin) {
-    var q=Painel.ordenarAreas(r);
-    var terms=q.itens.map(function(t,i){var name=t.rotulo.replace('As,','s,');
-      return (i?' <span class="op">'+q.operadores[i-1]+'</span> ':'')+(t.id==='adotada'?'<b>':'')+'A<sub>'+name+'</sub> ('+dec(t.valor,q.casas)+' cm²)'+(t.id==='adotada'?'</b>':'');});
-    return '<p>'+terms.join('')+'</p>';
-  }
-
-  /* Escreve num campo do relatorio se ele existir. Parece zelo demais, mas
-     nao e: com um service worker servindo pagina e script de versoes
-     diferentes, um id novo pode faltar no HTML em cache. Antes disso um id
-     ausente derrubava o render inteiro, e o relatorio ficava so com os
-     titulos — quebra muito pior do que a secao que faltava. */
-  function escreve(id, html) {
-    var e = $(id);
-    if (e) e.innerHTML = html;
-  }
-  function escreveTexto(id, texto) {
-    var e = $(id);
-    if (e) e.textContent = texto;
-  }
-
-
-  /* ------------------------------------------------ avisos de erro e barra de status
-     Apenas apresentacao. O resumo da secao (SVG) ja traz os indices, a tabela
-     de esforcos e as advertencias; aqui ficam so os erros de entrada e a
-     barra de estado no rodape da janela. */
-  function ajustaNumeros(m) {
-    return window.FS.EntradaFlexao.decimais(m, function (v) { return dec(v, 2); });
-  }
-  function escreveFaixa(html) { var f = $('faixaResultado'); if (f) f.innerHTML = html; }
-  var estadoStatus = {r: null, erros: []};
   function pintaStatus() {
-    var esq = $('statusEsq'), sit = $('statusSit'), dir = $('statusDir');
-    if (!esq || !sit || !dir) return;
-    var nome = String(($('idElemento') || {}).value || '').trim(), s = 'ERRO', txt = 'dados inválidos', ind = '';
-    if (estadoStatus.r) {
-      try {
-        var ev = window.FS.ResumoHorizontal.avaliarFlexao(estadoStatus.r, {norma: $('norma').value, unidade: unidade()});
-        s = estadoStatus.r.modo === 'AS_MRD' ? 'CAPACIDADE' : ev.situacao;
-        txt = s === 'ATENDE' ? 'atende aos critérios' : s === 'NÃO ATENDE' ? 'não atende' : s === 'CAPACIDADE' ? 'capacidade (sem demanda)' : 'verificação pendente';
-        if (Number.isFinite(ev.dc)) ind = 'D/C ' + dec(ev.dc, 2) + ' · governa: ' + String(ev.governante).toLowerCase();
-      } catch (err) { s = 'ERRO'; txt = 'resumo indisponível'; }
+    var nome = $('idElemento').value.trim(), s = 'ERRO', txt = 'DADOS INVÁLIDOS', ind = '';
+    if (ultimo) {
+      var ev = FS.ResumoHorizontal.avaliarFlexao(ultimo.r, opcoesDesenho());
+      s = txt = ev.situacao;
+      if (Number.isFinite(ev.dc)) ind = 'D/C = ' + G.fmt(ev.dc) + ' · governa: ' + ev.governante.toLowerCase();
     }
-    esq.textContent = 'Flexão Simples 1.2.0 / RV10 • ' + (nome ? nome + ' • ' : '') + 'resumo da seção';
-    sit.textContent = txt;
-    sit.setAttribute('data-situacao', s);
+    var selo = $('statusSit'); selo.textContent = txt; selo.setAttribute('data-situacao', s);
+    escreveTexto('statusEsq', 'Flexão Simples 1.2.0 / RV11' + (nome ? ' · ' + nome : ''));
     escreveTexto('statusInd', ind);
-    dir.textContent = rotuloMomento() + ' · cm · MPa';
+    escreveTexto('statusDir', rotuloMomento() + ' · cm · MPa');
+    return s;
   }
 
-  (function () { var id = $('idElemento'); if (id) id.addEventListener('input', pintaStatus); })();
+  /* o campo vazio mostra a sugestão em uso, com moldura tracejada */
+  function sugestoes(sol) {
+    DISTRIBUICAO.forEach(function (id) {
+      var c = $(id), vazio = c.value.trim() === '', v = null;
+      if (sol && vazio) v = id === 'asArea' ? sol.r.As : id === 'aslArea' ? sol.r.Asl : sol.dist[id];
+      c.placeholder = Number.isFinite(v) ? G.cota(v) : '';
+      c.classList.toggle('sugerido', !!sol && vazio);
+    });
+    $('btSugestao').disabled = !DISTRIBUICAO.some(function (id) { return $(id).value.trim() !== ''; });
+  }
 
-  function render(r, erros) {
-    if (erros && erros.length) {
-      estadoRelatorio(false);
-      Painel.atualizar(null, erros);
-      escreveFaixa('<div class="aviso aviso-erro" role="alert"><strong>Corrija os dados para calcular:</strong><ul>' +
-        erros.map(function (m) { return '<li>' + ajustaNumeros(m) + '</li>'; }).join('') + '</ul></div>');
-      estadoStatus = {r: null, erros: erros}; pintaStatus();
-      escreve('repAvisos', erros.map(function (m) {
-        return '<p class="aviso">' + ajustaNumeros(m) + '</p>';
-      }).join(''));
-      return;
+  function notaDaDistribuicao(sol) {
+    var d = sol.dist, e = sol.e, t = '', alerta = false;
+    if (d.modoAs === 'barras' && d.nBarras > 1) {
+      var livre = Armadura.espacoLivre(e.bw, e.dl, d.nBarras, d.diamBarras), min = Armadura.livreMinimo(d.diamBarras);
+      alerta = livre < min;
+      t = (livre > 0 ? 'Espaço livre em uma camada: ' + G.fmt(livre) + (alerta ? ' < ' : ' ≥ ') + G.fmt(min) + ' cm.' : 'Não cabe em uma camada (mínimo entre barras: ' + G.fmt(min) + ' cm).') + (alerta ? ' Use mais camadas e reveja d.' : '') + ' Hipóteses: lateral igual a d′ e brita 1.';
+    } else if (d.modoAs === 'esp') {
+      alerta = Math.abs(e.bw - 100) > 1e-9;
+      t = alerta ? 'Área por metro de largura: use bw = 100 cm.' : 'Área em uma faixa de 1 m.' + (d.sugerido ? ' Sugestão até min(20 cm ; 2h), item 20.1.' : '');
     }
+    var n = $('notaDistribuicao'); n.innerHTML = G.html(t); n.classList.toggle('alerta', alerta);
+  }
+
+  /* uma linha por bitola; a linha inteira aplica a distribuição */
+  function tabelaOpcoes(sol) {
+    var aviso = function (t) { return '<p class="nota">' + G.html(t) + '</p>'; };
+    if (!sol.dim) return aviso('Sem momento solicitante, a distribuição é a digitada no painel.');
+    var nec = Armadura.areas(sol.r, sol.r, opcoesDesenho()).nec;
+    if (nec === null) return aviso('Sem solução para esta seção: aumente a seção ou fck, ou permita armadura dupla.');
+    if (!(nec > 0)) return aviso('MSd = 0: não há área necessária.');
+    var esp = sol.dist.modoAs === 'esp', d = sol.dist;
+    var opcoes = Armadura.opcoes(sol.e, sol.dim, sol.entrada);
+    opcoes.forEach(function (o) { o.rotulo = esp ? 'Ø ' + G.cota(o.diam) + ' c/ ' + G.cota(o.s) : o.n + ' Ø ' + G.cota(o.diam); });
+    var motivo = Armadura.motivos(opcoes);
+    return '<table class="opcoes"><thead><tr><th>Distribuição</th><th>' + G.html('As') + ' (cm²)</th><th>Folga</th><th>D/C</th><th>' + (esp ? 'Vão' : 'Espaço livre') + '</th><th>Situação</th></tr></thead><tbody>' +
+      opcoes.map(function (o) {
+        var atual = esp ? d.diamEsp === o.diam && d.espacamento === o.s : d.modoAs === 'barras' && d.diamBarras === o.diam && d.nBarras === o.n;
+        var rot = o.rotulo;
+        return '<tr tabindex="0" data-diam="' + o.diam + '" data-qtd="' + (esp ? o.s : o.n) + '"' + (atual ? ' class="atual" aria-current="true"' : '') + ' title="Adotar ' + rot + '"><td>' + rot + '</td><td>' + G.fmt(o.As) + '</td><td>+' + G.fmt(o.folga * 100, 0) + ' %</td><td>' + G.fmt(o.dc) + '</td><td>' +
+          (esp ? G.cota(o.s - o.diam / 10) + ' cm' : o.livre > 0 ? G.fmt(o.livre) + ' cm' : '—') + (o.cabe ? '' : ' <span class="sit" data-situacao="PENDENTE">' + (esp ? 'fechado' : '2+ camadas') + '</span>') + '</td><td><span class="sit" data-situacao="' + o.situacao + '">' + o.situacao + '</span></td></tr>';
+      }).join('') + '</tbody></table>' + (motivo ? '<p class="nota">Não atende: ' + G.html(motivo) + '.</p>' : '');
+  }
+
+  function render() {
+    var sol = ultimo, r = sol.r, op;
     estadoRelatorio(true);
-    ultimoResultado = r;
-    Painel.atualizar(r);
-    escreveFaixa('');
-    estadoStatus = {r: r, erros: []}; pintaStatus();
+    escreve('faixaResultado', '');
+    Painel.atualizar(r, [], Object.assign({}, sol.dist, { dim: sol.dim }));
+    op = opcoesDesenho();
+    var ar = Armadura.areas(r, r, op), sit = pintaStatus();
+
+    escreveTexto('outAsCalc', sol.dim ? ar.falha ? 'sem solução' : G.fmt(sol.dim.asCalc) : '—');
+    escreveTexto('outAsMin', G.fmt(r.asMin));
+    escreveTexto('outAsNec', ar.nec === null ? '—' : G.fmt(ar.nec));
+    escreveTexto('outAsAdotado', G.fmt(r.As));
+    $('outAsAdotado').setAttribute('data-situacao', sit);
+    escreveTexto('outAsMax', G.fmt(r.asMax));
+    escreveTexto('outRhoMin', G.fmt(r.rhoMin * 100));
+    escreveTexto('outMdMin', momento(r.MdMinTfm));
+
+    sugestoes(sol); notaDaDistribuicao(sol);
+    escreve('opcoesArmadura', tabelaOpcoes(sol));
+    escreve('repDiagrama', FS.ResumoHorizontal.diagramaFlexao(r, Object.assign({ larguraGrafico: Painel.larguraCartao($('repDiagrama')) }, op)));
     escreve('repAvisos', (r.avisos || []).map(function (m) {
-      return '<p class="aviso">' + ajustaNumeros(m) + '</p>';
+      return '<p class="aviso">' + G.html(Entrada.decimais(m, G.fmt)) + '</p>';
     }).join(''));
-
-    /* --- resultados --- */
-    escreve('repResultados', '<p>A<sub>s</sub> = ' + dec(r.As, 2) + ' cm²</p>' +
-      '<p>A<sub>s</sub>′ = ' + dec(r.Asl, 2) + ' cm²</p>' +
-      '<p>x = ' + dec(r.x, 1) + ' cm</p>' +
-      '<p>β<sub>x</sub> = x/d = ' + dec(r.betaX, 2) + '</p>' +
-      '<p>Domínio ' + r.dominio + '</p>');
-
-    /* --- armadura: calculada, minima e adotada --- */
-    var usaMin = $('usarMin').checked;
-    escreve('repArmadura',
-      '<p>A<sub>s,' + (r.modo !== 'MSD_AS' ? 'informada' : 'calc') + '</sub> = ' + dec(r.asCalc, 2) + (r.modo !== 'MSD_AS' ? ' cm² — informada</p>' : ' cm² — do equilíbrio da seção</p>') +
-      '<p>A<sub>s,mín</sub> = ' + dec(r.asMin, 2) + ' cm² — ' + (r.minGoverna === 'MdMin' ? 'armadura para M<sub>d,mín</sub> com o d real (a taxa da tabela daria ' + dec(r.rhoMinTab * r.Ac, 2) + ' cm²)' :
-        'ρ<sub>mín</sub> · A<sub>c</sub> = ' + dec(r.rhoMin * 100, 3) + ' % · ' + dec(r.Ac, 0) + ' cm²') +
-        (usaMin ? '' : ' (não adotada)') + '</p>' +
-      '<p>A<sub>s,' + (r.modo === 'AS_MRD' ? 'considerada' : 'adotada') + '</sub> = ' + dec(r.As, 2) + ' cm²' +
-        (r.modo !== 'MSD_AS' ? ' — utilizada pelo motor' : (usaMin ? ' — máx(A<sub>s,calc</sub> ; A<sub>s,mín</sub>)' : ' = A<sub>s,calc</sub>')) +
-        '</p>' +
-      "<p>A<sub>s</sub>′ = " + dec(r.Asl, 2) + ' cm² — armadura no nível d′; sinal da força conforme o estado</p>');
-
-    escreve('repComparacao', r.modo==='AS_MSD'?'<p>Armadura adotada × esforço aplicado: '+r.atendimentoFlexao+'. MSd = '+dec(momento(r.MsdTfm),2)+' '+rotuloMomento()+'; MRd = '+dec(momento(r.MRdTfm),2)+' '+rotuloMomento()+'.</p>':r.modo === 'AS_MRD' ? '<p>Armadura informada considerada; mínimo é limite de referência, não adoção automática. Sem demanda independente.</p>' : comparacao(r, usaMin));
-
-    /* --- desenhos --- */
-    escreve('repEquilibrio', Painel.equilibrio(r));
-    escreve('repDominios', Painel.dominios(r));
-
-    /* --- dados --- */
-    escreve('repGeral', '<p>Norma utilizada: NBR-6118:' + $('norma').value + '</p>' +
-      '<p>Operação: ' + (r.modo === 'AS_MSD' ? 'verificação de armadura adotada e esforço independente' : r.modo === 'AS_MRD' ? 'momento resistente a partir da armadura' :
-        'armadura a partir do momento solicitante') + '</p>' +
-      '<p>Convenção de unidades do motor: 1 tf = 10 kN.</p>');
-
-    var geo = '<p>b<sub>w</sub> = ' + num(r.bw) + ' cm</p>';
-    if (r.secaoT) {
-      geo += '<p>b<sub>f</sub> = ' + num(r.bf) + ' cm</p>' +
-        '<p>h<sub>f</sub> = ' + num(r.hf) + ' cm</p>';
-    }
-    geo += '<p>h = ' + num(r.h) + ' cm</p>' +
-      '<p>d = ' + num(r.d) + ' cm</p>' +
-      "<p>d' = " + num(r.dl) + ' cm</p>';
-    escreve('repGeometria', geo);
-
-    escreve('repMateriais', '<p>f<sub>ck</sub> = ' + num(r.fck) + ' MPa</p>' +
-      '<p>f<sub>yk</sub> = ' + num(r.fyk) + ' MPa (tipo ' + r.tipoAco + ')</p>' +
-      '<p>γ<sub>c</sub> = ' + dec(r.gammaC, 2) + '</p>' +
-      '<p>γ<sub>s</sub> = ' + dec(r.gammaS, 2) + '</p>' +
-      (r.etaC < 1 ? '<p>η<sub>c</sub> = ' + dec(r.etaC, 2) + ' (item 8.2.10.1, só na edição de 2023)</p>' : '') +
-      '<p>f<sub>ctk,sup</sub> = ' + dec(r.fctkSup, 2) + ' MPa</p>');
-
-    escreve('repEsforcos', r.modo==='AS_MSD'?'<p>MSd = '+dec(momento(r.MsdTfm),2)+' '+rotuloMomento()+'; MRd = '+dec(momento(r.MRdTfm),2)+' '+rotuloMomento()+'. Flexão: '+r.atendimentoFlexao+'.</p>':r.modo === 'AS_MRD'
-      ? '<p>M<sub>Rd</sub> = ' + dec(momento(r.MRdTfm), 2) + ' ' + rotuloMomento() + '</p>' +
-        '<p>Modo inverso: determinação de capacidade, não comparação com uma demanda independente.</p>'
-      : '<p>M<sub>sk</sub> = ' + dec(momento(r.MsdTfm / r.gammaF), 2) + ' ' + rotuloMomento() + '</p>' +
-        '<p>γ<sub>f</sub> = ' + dec(r.gammaF, 2) + '</p>' +
-        '<p>M<sub>Sd</sub> = ' + dec(momento(r.MsdTfm), 2) + ' ' + rotuloMomento() + '</p>');
-
-    /* --- painel de armadura minima --- */
-    escreveTexto('outRhoMin', dec(r.rhoMin * 100, 3));
-    escreveTexto('outAsMin', dec(r.asMin, 2));
-    escreveTexto('outAsMax', dec(r.asMax, 2));
-    escreveTexto('outMdMin', dec(momento(r.MdMinTfm), 2));
+    escreve('repMarcha', FS.MarchaFlexao.html(r, op));
   }
 
-  /* ------------------------------------------------ ligacoes da interface */
-  function preencherBitolas() {
-    var opts = BITOLAS.map(function (b) {
-      return '<option value="' + b + '">' + b.toFixed(1) + '</option>';
-    }).join('');
-    $('diamBarras').innerHTML = opts;
-    $('diamEsp').innerHTML = opts;
-    $('diamBarras').value = '6.3';
-    $('diamEsp').value = '6.3';
+  /* ------------------------------------------------ ligações */
+  function escolher(tr) {
+    var esp = marcado('modoAs') === 'esp';
+    if (!esp) document.querySelector('input[name="modoAs"][value="barras"]').checked = true;
+    $(esp ? 'diamEsp' : 'diamBarras').value = tr.getAttribute('data-diam');
+    set(esp ? 'espacamento' : 'nBarras', Number(tr.getAttribute('data-qtd')));
+    calcular();
   }
-
   function sincronizarMomentos(origem) {
     var gf = val('gammaF') || 1;
-    if (origem === 'msk' || origem === 'gammaF') {
-      set('msd', preciso(($('msk').value.trim()?val('msk'):NaN) * gf));
-    } else {
-      set('msk', preciso(($('msd').value.trim()?val('msd'):NaN) / gf));
-    }
+    if (origem === 'msd') set('msk', val('msd') / gf); else set('msd', val('msk') * gf);
+  }
+  function focar(id) {
+    if (id === 'armadura') id = { barras: 'nBarras', esp: 'espacamento', area: 'asArea' }[marcado('modoAs')];
+    var alvo = $(id); alvo.focus(); alvo.scrollIntoView({ block: 'center' });
   }
 
   function ligar() {
-    $('betaXLim').addEventListener('input', function () {betaAuto = !$('betaXLim').value.trim(); if (!betaAuto) sincronizarBeta();});
-    $('betaXLim').addEventListener('blur', function () {if (betaAuto) {sincronizarBeta(); recalcular();}});
-    $('fck').addEventListener('input', sincronizarBeta);
-    document.querySelector('.painel').addEventListener('input',function(ev){if(ev.target.id)delete valoresExatos[ev.target.id];},true);
-    document.querySelectorAll('.painel input[type="number"]').forEach(function(input){input.addEventListener('blur',function(){if(input.value.trim()&&Number.isFinite(Entrada.numero(input.value)))set(input.id,val(input.id));});});
-    $('operacao').addEventListener('change',recalcular);
-    /* grupos recolhiveis */
-    document.querySelectorAll('.grupo .cab .chev').forEach(function (c) {
-      c.parentNode.addEventListener('click', function () {
-        c.closest('.grupo').classList.toggle('aberto');
-      });
+    var painel = document.querySelector('.painel');
+    painel.addEventListener('input', function (ev) { if (ev.target.id) delete valoresExatos[ev.target.id]; }, true);
+    painel.querySelectorAll('input[type="number"]').forEach(function (c) {
+      c.addEventListener('blur', function () { if (c.value.trim() && Number.isFinite(val(c.id))) set(c.id, val(c.id)); });
     });
 
-    // Afastamento d′ mantido ao editar h/d. Valores incoerentes nao sao limitados silenciosamente.
+    $('fck').addEventListener('input', sincronizarBeta);
+    $('betaXLim').addEventListener('input', function () { betaAuto = !$('betaXLim').value.trim(); if (!betaAuto) sincronizarBeta(); });
+    $('betaXLim').addEventListener('blur', function () { if (betaAuto) { sincronizarBeta(); calcular(); } });
+
+    /* afastamento d′ mantido ao editar h ou d; valor incoerente não é corrigido em silêncio */
     ['h', 'd', 'dl'].forEach(function (id) {
       $(id).addEventListener('input', function () {
-        var g = Entrada.sincronizar({h: $('h').value.trim()?val('h'):NaN, d: $('d').value.trim()?val('d'):NaN, dl: $('dl').value.trim()?val('dl'):NaN}, id);
-        if (id === 'd' && Number.isFinite(g.h)) set('h', preciso(g.h));
-        if (id !== 'd' && Number.isFinite(g.d)) set('d', preciso(g.d));
-        recalcular();
+        var g = Entrada.sincronizar({ h: val('h'), d: val('d'), dl: val('dl') }, id);
+        if (id === 'd' && Number.isFinite(g.h)) set('h', g.h);
+        if (id !== 'd' && Number.isFinite(g.d)) set('d', g.d);
+        calcular();
       });
     });
-    $('unidadeMomento').addEventListener('change', function () {
-      var nova = unidade();
-      ['msd', 'msk'].forEach(function (id) {
-        var v = Entrada.converter($(id).value.trim()?val(id):NaN, unidadeAnterior, nova);
-        if (Number.isFinite(v)) set(id, preciso(v));
-      });
-      unidadeAnterior = nova;
-      document.querySelectorAll('[data-unidade-momento]').forEach(function (e) {e.textContent = rotuloMomento();});
-      // Trocar a unidade e uma operacao de apresentacao: nao redimensiona nem perde a escolha de barras.
-      if (ultimoResultado) render(ultimoResultado, []); else recalcular();
-    });
-    function focar(id) {
-      var alvo = $(id), grupo = alvo.closest('.grupo');
-      if (grupo) grupo.classList.add('aberto');
-      alvo.focus(); alvo.scrollIntoView({block: 'nearest'});
-    }
-    document.querySelectorAll('[data-foco]').forEach(function (b) {
-      b.addEventListener('click', function () { focar(b.getAttribute('data-foco')); });
-    });
-    $('btRecalcular').addEventListener('click', recalcular);
-    $('btExportarPainel').addEventListener('click', function () { window.FS.Exportar.copiar(); });
-    document.addEventListener('keydown', function (ev) {
-      var campos = {F2: 'bw', F3: 'fck', F4: 'asArea', F5: 'msd'};
-      if (campos[ev.key]) {ev.preventDefault(); focar(campos[ev.key]);}
-      if (ev.key === 'F9') {ev.preventDefault(); recalcular();}
-    });
-
-    /* entradas que levam ao dimensionamento */
-    ['fyk', 'tipoAco', 'gammaS', 'gammaC', 'fck', 'bw', 'bf', 'hf',
-      'betaXLim', 'norma'].forEach(function (id) {
-      $(id).addEventListener('input', recalcular);
-      $(id).addEventListener('change', recalcular);
-    });
-    $('usarMin').addEventListener('change', recalcular);
-    $('usarDupla').addEventListener('change', recalcular);
-
     ['msd', 'msk', 'gammaF'].forEach(function (id) {
-      $(id).addEventListener('input', function () {
-        if (atualizando) return;
-        sincronizarMomentos(id);
-        recalcular();
+      $(id).addEventListener('input', function () { sincronizarMomentos(id); calcular(); });
+    });
+    ['fck', 'fyk', 'tipoAco', 'gammaC', 'gammaS', 'bw', 'bf', 'hf', 'betaXLim', 'norma', 'usarMin', 'usarDupla',
+      'nBarras', 'diamBarras', 'nBarrasL', 'diamBarrasL', 'diamEsp', 'espacamento', 'asArea', 'aslArea'].forEach(function (id) {
+      $(id).addEventListener('input', calcular);
+    });
+    document.querySelectorAll('input[name="secao"], input[name="modoAs"]').forEach(function (r) { r.addEventListener('change', calcular); });
+
+    /* na capacidade não há sugestão: a que estava em uso vira valor digitado */
+    var emprestado = null;
+    document.querySelectorAll('input[name="operacao"]').forEach(function (o) {
+      o.addEventListener('change', function () {
+        if (capacidade() && ultimo) {
+          var d = ultimo.dist, id = d.modoAs === 'barras' ? 'nBarras' : d.modoAs === 'esp' ? 'espacamento' : 'asArea';
+          if (!$(id).value.trim()) { set(id, id === 'asArea' ? ultimo.r.As : d[id]); emprestado = { id: id, valor: $(id).value }; }
+        } else if (!capacidade() && emprestado) {
+          /* a sugestão levada para a capacidade volta a ser sugestão */
+          if ($(emprestado.id).value === emprestado.valor) set(emprestado.id, NaN);
+          emprestado = null;
+        }
+        calcular();
       });
     });
+    $('btSugestao').addEventListener('click', function () { DISTRIBUICAO.forEach(function (id) { set(id, NaN); }); calcular(); });
 
-    document.querySelectorAll('input[name="secao"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        document.body.classList.toggle('secao-t', secaoAtual() === 'T');
-        recalcular();
-      });
+    /* trocar a unidade é só apresentação */
+    $('unidadeMomento').addEventListener('change', function () {
+      ['msd', 'msk'].forEach(function (id) { set(id, Entrada.converter(val(id), unidadeAnterior, unidade())); });
+      unidadeAnterior = unidade(); rotularUnidade();
+      if (ultimo) render(); else calcular();
     });
 
-    /* entradas que levam a verificacao */
-    ['asArea', 'aslArea', 'nBarras', 'diamBarras', 'diamEsp', 'espacamento']
-      .forEach(function (id) {
-        $(id).addEventListener('input', function () { if (!atualizando) {if(operacao()!=='capacidade')$('operacao').value='conferir';verificar();} });
-        $(id).addEventListener('change', function () { if (!atualizando) verificar(); });
-      });
-    document.querySelectorAll('input[name="modoAs"]').forEach(function (r) {
-      r.addEventListener('change',function(){if(operacao()!=='capacidade')$('operacao').value='conferir';verificar();});
+    $('opcoesArmadura').addEventListener('click', function (ev) { var tr = ev.target.closest('tr[data-diam]'); if (tr) escolher(tr); });
+    $('opcoesArmadura').addEventListener('keydown', function (ev) {
+      var tr = ev.target.closest('tr[data-diam]');
+      if (!tr || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      ev.preventDefault(); var i = tr.rowIndex; escolher(tr);
+      var nova = $('opcoesArmadura').querySelectorAll('tr')[i]; if (nova) nova.focus();
     });
 
-    $('btDimensionar').addEventListener('click',function(){$('operacao').value='dimensionar';dimensionar();});
-    $('btVerificar').addEventListener('click',function(){$('operacao').value='conferir';verificar();});
+    $('btRecalcular').addEventListener('click', calcular);
+    $('btExportarPainel').addEventListener('click', function () { FS.Exportar.copiar(); });
+    $('idElemento').addEventListener('input', pintaStatus);
+    var espera; window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(function () { if (ultimo) render(); }, 150); });
+    document.addEventListener('keydown', function (ev) {
+      var campos = { F2: 'bw', F3: 'fck', F4: 'armadura', F5: capacidade() ? 'unidadeMomento' : 'msk' };
+      if (campos[ev.key]) { ev.preventDefault(); focar(campos[ev.key]); }
+      if (ev.key === 'F9') { ev.preventDefault(); calcular(); }
+    });
+  }
+  function rotularUnidade() {
+    document.querySelectorAll('[data-unidade-momento]').forEach(function (e) { e.textContent = rotuloMomento(); });
   }
 
   /* ------------------------------------------------ instalacao offline
@@ -416,12 +315,16 @@
     });
   }
 
-  preencherBitolas();
+  function bitolas(id, padrao) {
+    $(id).innerHTML = Armadura.BITOLAS.map(function (b) { return '<option value="' + b + '">' + G.cota(b) + '</option>'; }).join('');
+    $(id).value = String(padrao);
+  }
+  bitolas('diamBarras', 10); bitolas('diamBarrasL', 10); bitolas('diamEsp', 8);
   ligar();
   sincronizarBeta();
-  ['msd','msk'].forEach(function(id){set(id,Entrada.converter(val(id),'tfm',unidade()));});
-  unidadeAnterior=unidade();
-  document.querySelectorAll('[data-unidade-momento]').forEach(function(e){e.textContent=rotuloMomento();});
-  dimensionar();
+  ['msd', 'msk'].forEach(function (id) { set(id, Entrada.converter(val(id), 'tfm', unidade())); });
+  unidadeAnterior = unidade();
+  rotularUnidade();
+  calcular();
   registrarServiceWorker();
 })();

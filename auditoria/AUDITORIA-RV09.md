@@ -9,6 +9,7 @@ Flexão Simples 1.2.0 · flexão, cortante e torção · ABNT NBR 6118
 | RV08 | **Não validada** fora de C20–C40 com θ = 45° e d/h ≥ 0,8. Tinha um erro de equilíbrio na torção e três omissões de norma. |
 | RV09 | **Validada com ressalvas** na faixa da seção 4. Aprovava estribo mal detalhado e entradas fora da norma. |
 | RV10 | **Validada com ressalvas** na mesma faixa. Mesmos números da RV09, com as verificações da seção 5. |
+| RV11 | Mesma situação da RV10: só mudam a apresentação e o fluxo de uso; motores idênticos. |
 
 A referência é uma contraprova escrita para esta auditoria (integração por fibras e treliça espacial), sem reaproveitar código da ferramenta. Não houve comparação com Robot, TQS nem com exemplo publicado.
 

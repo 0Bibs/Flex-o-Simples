@@ -1,3 +1,10 @@
+## RV11
+- Resumo refeito: esquemático `As,adotado > As,calc > As,mín`, seção no estado-limite último e verificações; Arial Narrow preta.
+- Fluxo único: a ferramenta calcula a área, o usuário escolhe a distribuição; campo vazio usa a sugestão; opções clicáveis por bitola.
+- Mesma estrutura na aba Cortante/Torção, com `Asw`, `A90` e `Asl`.
+- Marcha de cálculo em passos, na tela e no relatório completo.
+- Motores e resultados iguais aos da RV10.
+
 ## RV10
 - Cortante: distância entre ramos do estribo (`st ≤ st,máx`) e diâmetro (`Ø ≤ bw/10`) entram nas verificações, com o número mínimo de ramos.
 - γc ou γs menor que 1 bloqueia o cálculo; fck < 20 MPa calcula com aviso.
