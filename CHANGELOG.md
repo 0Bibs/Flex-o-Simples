@@ -1,3 +1,9 @@
+## RV12
+- Lajes: armadura mínima do item 19.3.3.2 (Tabela 19.1), com cinco funções de armadura.
+- Secundária: maior entre `0,5·As,ref`, 20 % da principal e 0,9 cm²/m; sugestão até 33 cm.
+- Em laje a mínima vale também com `MSd = 0`; alerta para espaçamento e bitola fora do item 20.1.
+- Vigas e seção T: motores e resultados iguais aos da RV11.
+
 ## RV11
 - Resumo refeito: esquemático `As,adotado > As,calc > As,mín`, seção no estado-limite último e verificações; Arial Narrow preta.
 - Fluxo único: a ferramenta calcula a área, o usuário escolhe a distribuição; campo vazio usa a sugestão; opções clicáveis por bitola.

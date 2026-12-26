@@ -105,7 +105,7 @@ test('RV11: as duas abas carregam a prancheta antes do resumo e declaram a mesma
   for (const p of ['index.html', 'cisalhamento/index.html']) {
     const h = fs.readFileSync(path.join(raiz, p), 'utf8'), pos = n => h.indexOf('js/' + n + '.js"');
     assert.ok(pos('armadura') > 0 && pos('armadura') < pos('prancheta') && pos('prancheta') < pos('resumo-horizontal'), p);
-    assert.ok(h.includes('RV11')); assert.ok(!/RV10/.test(h));
+    assert.ok(h.includes('RV12')); assert.ok(!/RV1[01]/.test(h));
     const ids = [...h.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]); assert.equal(new Set(ids).size, ids.length, 'id repetido em ' + p);
     for (const [, alvo] of h.matchAll(/\bfor="([^"]+)"/g)) assert.ok(ids.includes(alvo), p + ' for=' + alvo);
   }

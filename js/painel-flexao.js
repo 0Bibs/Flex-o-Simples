@@ -391,8 +391,8 @@
     var end=note(conclusion,inner,f*.9);s+='<g transform="translate('+m+' '+y+')">'+end.svg+'</g>';y+=end.h+6;
     s+=linha(m,y,w-m,y);y+=4;
     if(op.compacto){var legend=note('h = d + d′; d′ efetivo simétrico. Distribuição ilustrativa, sem detalhamento. A: aço; B: concreto na face; C: compressão. Eixo vertical: ε = 0. Setas esquemáticas; Rt,eq por identidade.',inner,f*.92);s+='<g transform="translate('+m+' '+y+')">'+legend.svg+'</g>';y+=legend.h;}
-    var foot=note('Flexão Simples '+VERSAO+' · RV11 · Face comprimida no topo. Convenção legada: 10 N = 1 kgf; 1 tf·m = 10 kN·m.',inner,f*.88);s+='<g transform="translate('+m+' '+y+')">'+foot.svg+'</g>';y+=foot.h+5;
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+Math.ceil(y)+'" viewBox="0 0 '+w+' '+Math.ceil(y)+'" role="img" aria-label="'+(doc?'Memorial: dados, modelo e resultados':'Painel técnico de flexão simples')+'" data-versao="'+VERSAO+'" data-revisao="RV11"><style>text{font-family:'+FONTE+';font-variant-numeric:tabular-nums}</style>'+rect(0,0,w,y,'#fff')+s+'</svg>';
+    var foot=note('Flexão Simples '+VERSAO+' · RV12 · Face comprimida no topo. Convenção legada: 10 N = 1 kgf; 1 tf·m = 10 kN·m.',inner,f*.88);s+='<g transform="translate('+m+' '+y+')">'+foot.svg+'</g>';y+=foot.h+5;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+Math.ceil(y)+'" viewBox="0 0 '+w+' '+Math.ceil(y)+'" role="img" aria-label="'+(doc?'Memorial: dados, modelo e resultados':'Painel técnico de flexão simples')+'" data-versao="'+VERSAO+'" data-revisao="RV12"><style>text{font-family:'+FONTE+';font-variant-numeric:tabular-nums}</style>'+rect(0,0,w,y,'#fff')+s+'</svg>';
   }
   /* o que está na tela, com a distribuição já resolvida (digitada ou sugerida) */
   function opcoes(){
@@ -438,6 +438,7 @@
     if(!ultimo)throw new Error('Corrija as entradas antes de exportar.');
     var r=ultimo,op=opcoes(),G=FS.Prancheta,q=FS.ResumoHorizontal.avaliarFlexao(r,op).resultado;
     var rows=[['fcd',fmt(q.fcd*10)+' MPa'],['fyd',fmt(q.fyd*10)+' MPa'],['fctm',fmt(q.fctm)+' MPa'],['fctk,inf',fmt(q.fctkInf)+' MPa'],['fctk,sup',fmt(q.fctkSup)+' MPa'],['εyd',fmt(q.epsYd)+' ‰'],['εc2',fmt(q.epsC2)+' ‰'],['εcu',fmt(q.epsCu)+' ‰'],['εs′',fmt(q.epsSl)+' ‰'],['σs′',fmt(q.sigmaSl*10)+' MPa'],['λ',fmt(q.lambda)],['αc',fmt(q.alphaC)],['ηc',fmt(q.etaC)],['W0',fmt(q.W0)+' cm³'],['As pela taxa da Tabela 17.3',fmt(q.rhoMinTab*q.Ac)+' cm²'],['As para Md,mín',fmt(q.asMdMin)+' cm²']];
+    if(q.laje)rows.push(['As,mín da laje',fmt(q.asMin)+' cm²']);
     if(!(q.Asl>0))rows=rows.filter(function(l){return !/′/.test(l[0]);});
     var meio=Math.ceil(rows.length/2),tab=rows.slice(0,meio).map(function(a,i){var b=rows[i+meio]||['',''];return '<tr><th>'+G.html(a[0])+'</th><td>'+esc(a[1])+'</td><th>'+G.html(b[0])+'</th><td>'+esc(b[1])+'</td></tr>';}).join('');
     var avisos=(r.avisos||[]).map(function(a){return '<li>'+G.html(avisoFormatado(a).replace(/<[^>]*>/g,''))+'</li>';}).join('');
@@ -449,8 +450,9 @@
       '<section><h2>Parâmetros intermediários</h2><table>'+tab+'</table></section>'+
       '<h2>Hipóteses e alcance</h2><ul>'+avisos+'<li>ABNT NBR 6118:'+esc(op.norma)+'. Conversão adotada: 10 N = 1 kgf; 1 tf·m = 10 kN·m.</li><li>'+G.html('Face comprimida no topo; h = d + d′, com o mesmo afastamento nas duas faces.')+'</li>'+
       (q.etaC<1?'<li>'+G.html('ηc = (40/fck)^(1/3) = '+fmt(q.etaC)+' reduz a tensão do bloco acima de C40 (item 8.2.10.1).')+'</li>':'')+
+      (q.laje?'<li>'+G.html('Laje calculada por faixa retangular, '+q.laje.nome.charAt(0).toLowerCase()+q.laje.nome.slice(1)+'. As,mín pela Tabela 19.1 (item 19.3.3.2), com o fator aplicado a As,ref, que já inclui Md,mín. Espaçamento máximo e diâmetro máximo do item 20.1 não são critérios de aprovação.')+'</li>':'')+
       '<li>Verificados: resistência à flexão, armadura mínima, armadura máxima e ductilidade. Ancoragem, fissuração, flechas e detalhamento não fazem parte desta análise.</li></ul>'+
-      '<footer>Flexão Simples '+VERSAO+' / RV11 · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
+      '<footer>Flexão Simples '+VERSAO+' / RV12 · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
   }
   FS.PainelFlexao={larguraTela:larguraTela,larguraCartao:larguraCartao,observarLargura:observarLargura,montar:montar,ordenarAreas:ordenarAreas,compareAreas:compareAreas,nomeModo:nomeModo,relatorioCompleto:relatorioCompleto,geometria:function(r,o){return section(r,o||{},320,13).svg;},dominios:function(r){return graphic(domains,r);},equilibrio:function(r){return graphic(equilibrium,r);},atualizar:atualizar,exportar:exportar,quebrar:quebrar,opcoes:opcoes,LARGURA:1000};
   if(typeof document!=='undefined'){var id=document.getElementById('idElemento');if(id)id.addEventListener('input',function(){atualizar(ultimo,ultimosErros);});}

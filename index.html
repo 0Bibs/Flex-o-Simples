@@ -23,7 +23,7 @@
   <header class="cabecalho">
     <div class="marca-txt">
       <strong>Flexão Simples</strong>
-      <span class="subtitulo">v1.2.0 / RV11 · NBR 6118 · cm, MPa · 10 N = 1 kgf</span>
+      <span class="subtitulo">v1.2.0 / RV12 · NBR 6118 · cm, MPa · 10 N = 1 kgf</span>
     </div>
     <div class="cab-campo">
       <label for="idElemento">Elemento</label>
@@ -59,9 +59,10 @@
           <div class="segmentos" role="radiogroup" aria-label="Forma da seção">
             <label><input type="radio" name="secao" value="RET" checked><svg viewBox="0 0 40 46" class="pic"><rect x="12" y="3" width="16" height="40"/></svg>Retangular</label>
             <label><input type="radio" name="secao" value="T"><svg viewBox="0 0 40 46" class="pic"><path d="M3 3 H37 V14 H26 V43 H14 V14 H3 Z"/></svg>Seção T</label>
+            <label><input type="radio" name="secao" value="LAJE"><svg viewBox="0 0 40 46" class="pic"><rect x="2" y="15" width="36" height="15"/></svg>Laje</label>
           </div>
           <div class="ln">
-            <label for="bw"><span>Largura da alma</span><b>b<sub>w</sub></b></label>
+            <label for="bw"><span id="rotuloBw">Largura da alma</span><b>b<sub>w</sub></b></label>
             <input type="number" id="bw" value="20" step="1" min="1">
             <span class="un">cm</span>
           </div>
@@ -141,8 +142,17 @@
       </section>
 
       <section class="grupo grupo-forte">
-        <h2 class="cab"><strong>Armadura calculada</strong><span class="ref">item 17.3.5</span></h2>
+        <h2 class="cab"><strong>Armadura calculada</strong><span class="ref" id="refMinima">item 17.3.5</span></h2>
         <div class="corpo">
+          <div class="ln ln-sel ln-laje so-laje">
+            <label for="tipoLaje"><span>Função</span></label>
+            <select id="tipoLaje" aria-describedby="notaLaje"></select>
+          </div>
+          <div class="ln so-secundaria">
+            <label for="asPrincipal"><span>Principal adotada</span><b>A<sub>s,princ</sub></b></label>
+            <input type="number" id="asPrincipal" step="0.01" min="0.01">
+            <span class="un">cm²/m</span>
+          </div>
           <div class="ln">
             <label for="outAsCalc"><span>Pelo momento</span><b>A<sub>s,calc</sub></b></label>
             <output id="outAsCalc" class="saida"></output>
@@ -158,6 +168,7 @@
             <output id="outAsNec" class="saida resultado"></output>
             <span class="un">cm²</span>
           </div>
+          <p class="nota" id="notaLaje" hidden></p>
         </div>
       </section>
 
@@ -279,7 +290,7 @@
   </div>
 
   <footer class="barra-status">
-    <span id="statusEsq">Flexão Simples 1.2.0 / RV11</span>
+    <span id="statusEsq">Flexão Simples 1.2.0 / RV12</span>
     <span id="statusInd" class="status-ind"></span>
     <span class="espaco"></span>
     <span id="statusDir">kgf·m · cm · MPa</span>
@@ -291,6 +302,7 @@
 <script src="js/desenho-equilibrio.js"></script>
 <script src="js/desenho-dominios.js"></script>
 <script src="js/entrada-flexao.js"></script>
+<script src="js/laje.js"></script>
 <script src="js/verificacao-flexao.js"></script>
 <script src="js/armadura.js"></script>
 <script src="js/prancheta.js"></script>

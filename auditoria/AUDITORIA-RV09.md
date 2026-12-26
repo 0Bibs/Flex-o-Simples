@@ -10,6 +10,7 @@ Flexão Simples 1.2.0 · flexão, cortante e torção · ABNT NBR 6118
 | RV09 | **Validada com ressalvas** na faixa da seção 4. Aprovava estribo mal detalhado e entradas fora da norma. |
 | RV10 | **Validada com ressalvas** na mesma faixa. Mesmos números da RV09, com as verificações da seção 5. |
 | RV11 | Mesma situação da RV10: só mudam a apresentação e o fluxo de uso; motores idênticos. |
+| RV12 | Vigas e seção T sem mudança, motores idênticos. O mínimo das lajes (Tabela 19.1) é novo: conferido por conta manual em `test/rv12-laje.test.js`, sem confronto com o texto oficial nem com outro programa. |
 
 A referência é uma contraprova escrita para esta auditoria (integração por fibras e treliça espacial), sem reaproveitar código da ferramenta. Não houve comparação com Robot, TQS nem com exemplo publicado.
 

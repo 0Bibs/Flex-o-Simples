@@ -33,7 +33,7 @@
   function montar(r,op,erros){op=op||{};var w=1000,inner=972,x=14,y=15,s='',cw=480,gap=12;
     function put(title,body,px,py,width){var h=36+body.h;s+= '<g class="quadro-cis">'+rect(px,py,width,h)+rect(px,py,width,36,C.head)+txt(px+12,py+25,title,20,C.text,'font-weight="600"')+'<g transform="translate('+px+' '+(py+36)+')">'+body.svg+'</g></g>';return py+h+gap;}
     var id=note('ELEMENTO — '+(op.elemento||'não informado'),inner,21);s+='<g transform="translate('+x+' '+y+')">'+id.svg+'</g>';y+=id.h;
-    s+=txt(26,y+18,(r?r.modo==='AMBOS'?'Cortante + torção':r.modo==='TORCAO'?'Torção':'Cortante':'Análise indisponível')+' · NBR 6118:'+(op.norma||'2023')+' · RV11',18.5);y+=40;
+    s+=txt(26,y+18,(r?r.modo==='AMBOS'?'Cortante + torção':r.modo==='TORCAO'?'Torção':'Cortante':'Análise indisponível')+' · NBR 6118:'+(op.norma||'2023')+' · RV12',18.5);y+=40;
     if(!r){var bad=note((erros||[]).join(' '),inner,18.5,C.bad);s+='<g transform="translate(14 '+y+')">'+bad.svg+'</g>';y+=bad.h;}
     else{
       var yy=put('Materiais / critérios',fields([['fck',fmt(r.fck)+' MPa'],['fyk',fmt(r.fyk)+' MPa'],['γc / γs',fmt(r.gammaC)+' / '+fmt(r.gammaS)],['fywd',fmt(r.fywdMPa)+' MPa']],cw,2),x,y,cw);
@@ -52,7 +52,7 @@
       if(r.modelo==='II'||r.modo==='AMBOS'){var n=note('Capacidades disponíveis para a combinação informada: reserva-se a parcela exigida pelo outro esforço. No modelo II, Vc varia com VSd.',inner,16.5,C.muted);s+='<g transform="translate(14 '+y+')">'+n.svg+'</g>';y+=n.h;}
       r.avisos.forEach(function(a){var n=note(FS.EntradaFlexao.decimais(String(a).replace(/<[^>]*>/g,''),fmt).replace(/cm2/g,'cm²'),inner,16,C.wait);s+='<g transform="translate(14 '+y+')">'+n.svg+'</g>';y+=n.h;});
     }
-    var foot=note('Flexão Simples 1.2.0 · Cortante/Torção · RV11 · 10 N = 1 kgf; 1 kN = 100 kgf. Unidades: cm, cm²/m, MPa e '+(op.unidade==='kgf'?'kgf / kgf·m':op.unidade==='kn'?'kN / kN·m':'tf / tf·m')+'.',inner,16,C.muted);s+='<g transform="translate(14 '+y+')">'+foot.svg+'</g>';y+=foot.h+12;
+    var foot=note('Flexão Simples 1.2.0 · Cortante/Torção · RV12 · 10 N = 1 kgf; 1 kN = 100 kgf. Unidades: cm, cm²/m, MPa e '+(op.unidade==='kgf'?'kgf / kgf·m':op.unidade==='kn'?'kN / kN·m':'tf / tf·m')+'.',inner,16,C.muted);s+='<g transform="translate(14 '+y+')">'+foot.svg+'</g>';y+=foot.h+12;
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="'+Math.ceil(y)+'" viewBox="0 0 1000 '+Math.ceil(y)+'" role="img" aria-label="Memorial de cortante e torção"><style>text{font-family:'+FONTE+';font-variant-numeric:tabular-nums}</style><rect width="1000" height="'+Math.ceil(y)+'" fill="white"/>'+s+'</svg>';
   }
   function atualizar(r,op,erros){ultimo=r;opAtual=op;errosAtuais=erros||[];document.getElementById('painelCisalhamento').innerHTML=r?resumoTela(r,op):'';}
@@ -82,7 +82,7 @@
       '<section>'+exportar()+'</section><section><h2>Armadura por ramo × espaçamento</h2>'+FS.ResumoHorizontal.diagramaCisalhamento(r,{larguraGrafico:900})+'</section>'+
       '<h2>Relações de cálculo</h2><ol class="marcha">'+rel.map(function(p,i){return '<li><b>'+(i+1)+'</b><h3>'+esc(p[0])+'</h3><p>'+G.html(p[1])+'</p><p class="porque">'+G.html(p[2])+'</p></li>';}).join('')+'</ol>'+
       '<section><h2>Parâmetros intermediários</h2><table>'+tab+'</table></section>'+
-      '<h2>Hipóteses e alcance</h2><ul><li>ABNT NBR 6118:'+esc(op.norma)+', itens 17.4, 17.5, 17.7 e 18.3.3.2. 10 N = 1 kgf.</li>'+(T?'<li>'+G.html('Asl deve estar distribuída no perímetro, com estribos fechados. Mínimo transversal por ramo: ρ·'+r.refMin+'. Asl/ue = TSd·cotg θ/(2·Ae·fywd), item 17.5.1.6.')+'</li>':'')+'<li>Ancoragem e distribuição das barras dependem do detalhamento.</li><li>Conferência das relações: <a href="https://wwwp.feb.unesp.br/pbastos/concreto2/Cortante.pdf">UNESP, Cortante</a> e <a href="https://wwwp.feb.unesp.br/pbastos/concreto2/Torcao.pdf">UNESP, Torção</a>.</li></ul><footer>Flexão Simples 1.2.0 / RV11 · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
+      '<h2>Hipóteses e alcance</h2><ul><li>ABNT NBR 6118:'+esc(op.norma)+', itens 17.4, 17.5, 17.7 e 18.3.3.2. 10 N = 1 kgf.</li>'+(T?'<li>'+G.html('Asl deve estar distribuída no perímetro, com estribos fechados. Mínimo transversal por ramo: ρ·'+r.refMin+'. Asl/ue = TSd·cotg θ/(2·Ae·fywd), item 17.5.1.6.')+'</li>':'')+'<li>Ancoragem e distribuição das barras dependem do detalhamento.</li><li>Conferência das relações: <a href="https://wwwp.feb.unesp.br/pbastos/concreto2/Cortante.pdf">UNESP, Cortante</a> e <a href="https://wwwp.feb.unesp.br/pbastos/concreto2/Torcao.pdf">UNESP, Torção</a>.</li></ul><footer>Flexão Simples 1.2.0 / RV12 · Elemento: '+esc(op.elemento||'não informado')+'</footer></html>';
   }
   FS.PainelCisalhamento={montar:montar,atualizar:atualizar,exportar:exportar,relatorioCompleto:relatorioCompleto};
 })(typeof window!=='undefined'?window:globalThis);

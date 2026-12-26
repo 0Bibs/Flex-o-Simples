@@ -21,9 +21,10 @@
     return Math.max(2, Math.ceil(area / area1(diam) - FOLGA));
   }
   /* maior espaçamento, em passos de 0,5 cm, que cobre a área por metro; não
-     passa de min(20 cm; 2h), limite da armadura principal de laje (item 20.1) */
-  function espacamentoPara(area, diam, h) {
-    var lim = Math.min(20, 2 * h);
+     passa do limite do item 20.1: min(20 cm; 2h) na armadura principal de laje
+     e 33 cm na secundária */
+  function espacamentoPara(area, diam, h, laje) {
+    var lim = laje ? FS.Laje.espacamentoMaximo(laje, h) : Math.min(20, 2 * h);
     var s = area > 0 ? Math.min(lim, 100 * area1(diam) / area) : lim;
     var passo = Math.floor(s / 0.5 + FOLGA) * 0.5;
     return passo > 0 ? passo : s;
@@ -44,9 +45,14 @@
       gammaC: r.gammaC, gammaS: r.gammaS, gammaF: r.gammaF,
       secao: r.secaoT ? 'T' : 'RET', bw: r.bw, bf: r.bf, hf: r.hf, h: r.h, d: r.d, dl: r.dl,
       Msd: r.MsdTfm, As: r.As, Asl: r.Asl, betaXLim: r.betaXLim,
+      laje: r.laje ? { tipo: r.laje.tipo, asPrincipal: r.laje.asPrincipal } : null,
       armaduraDupla: op.armaduraDupla !== false, usarArmaduraMinima: op.usarMin !== false
     };
   }
+
+  /* motores com o mínimo da laje, quando for o caso */
+  function dimensionar(e) { return e.laje ? FS.Laje.aplicar(FS.Flexao.dimensionar(FS.Laje.entradaMotor(e)), e) : FS.Flexao.dimensionar(e); }
+  function capacidadeDe(e) { return e.laje ? FS.Laje.aplicar(FS.Flexao.verificar(FS.Laje.entradaMotor(e)), e) : FS.Flexao.verificar(e); }
 
   function semSolucao(dim) {
     return (dim.avisos || []).some(function (a) {
@@ -73,7 +79,7 @@
   /* Resolve o par (cálculo, distribuição). `dist` traz o que o usuário digitou;
      NaN significa campo vazio, isto é, sugestão. */
   function resolver(e, dist, capacidade) {
-    var dim = capacidade ? null : FS.Flexao.dimensionar(e);
+    var dim = capacidade ? null : dimensionar(e);
     var nec = dim ? dim.As : NaN;
     var out = { modoAs: dist.modoAs, nBarras: dist.nBarras, diamBarras: dist.diamBarras,
       diamEsp: dist.diamEsp, espacamento: dist.espacamento, nBarrasL: dist.nBarrasL,
@@ -84,7 +90,7 @@
       if (!ok(out.nBarras) && dim) { out.sugerido = true; out.nBarras = nec > 0 ? barrasPara(nec, out.diamBarras) : 0; }
       As = FS.Flexao.areaBarras(out.nBarras, out.diamBarras);
     } else if (dist.modoAs === 'esp') {
-      if (!ok(out.espacamento) && dim) { out.sugerido = true; out.espacamento = espacamentoPara(nec, out.diamEsp, e.h); }
+      if (!ok(out.espacamento) && dim) { out.sugerido = true; out.espacamento = espacamentoPara(nec, out.diamEsp, e.h, e.laje); }
       As = FS.Flexao.areaEspacamento(out.diamEsp, out.espacamento);
     } else {
       As = dist.asArea;
@@ -101,7 +107,7 @@
     }
 
     var entrada = Object.assign({}, e, { As: As, Asl: Asl });
-    var r = capacidade ? FS.Flexao.verificar(entrada) : FS.VerificacaoFlexao.verificar(entrada);
+    var r = capacidade ? capacidadeDe(entrada) : FS.VerificacaoFlexao.verificar(entrada);
     /* o que só o dimensionamento sabe dizer (seção insuficiente, d′ nulo) */
     if (dim) dim.avisos.forEach(function (a) {
       if (/insuficiente para|n[aã]o est[aá] tracionada|necess[aá]ria armadura dupla|Informe d'|com armadura dupla/i.test(a) &&
@@ -116,7 +122,7 @@
   function areas(r, q, op) {
     op = op || {};
     var cap = r.modo === 'AS_MRD';
-    var dim = cap ? null : r.modo === 'MSD_AS' ? r : op.dim || FS.Flexao.dimensionar(entradaDe(q, op));
+    var dim = cap ? null : r.modo === 'MSD_AS' ? r : op.dim || dimensionar(entradaDe(q, op));
     var falha = dim ? semSolucao(dim) : false;
     var itens = [{ id: 'adotado', rotulo: 'As,adotado', valor: q.As, prioridade: 0 }];
     if (dim && !falha) itens.push({ id: 'calc', rotulo: 'As,calc', valor: dim.asCalc, prioridade: 1 });
@@ -127,7 +133,7 @@
       itens: ord.itens, operadores: ord.operadores, texto: ord.texto, unidade: 'cm²',
       nec: nec, adotado: q.As, max: q.asMax, falha: falha,
       governa: nec === null ? null : nec === 0 ? 'nulo' : dim.asCalc >= q.asMin * (1 - 1e-10) ? 'calc' : op.usarMin === false ? 'calc' : 'min',
-      minGoverna: q.minGoverna,
+      minGoverna: q.minGoverna, laje: q.laje,
       asl: { adotado: q.Asl, calc: dim && !falha ? dim.Asl : null }
     };
   }
@@ -137,7 +143,7 @@
   function opcoes(e, dim, dist) {
     var esp = dist.modoAs === 'esp';
     return BITOLAS.filter(function (b) { return esp ? b >= 5 && b <= 20 : b >= 6.3 && b <= 32; }).map(function (b) {
-      var n = esp ? null : barrasPara(dim.As, b), s = esp ? espacamentoPara(dim.As, b, e.h) : null;
+      var n = esp ? null : barrasPara(dim.As, b), s = esp ? espacamentoPara(dim.As, b, e.h, e.laje) : null;
       var sol = resolver(e, Object.assign({}, dist, esp ? { diamEsp: b, espacamento: s } :
         { modoAs: 'barras', diamBarras: b, nBarras: n }), false), r = sol.r;
       var livre = esp ? null : espacoLivre(e.bw, e.dl, n, b);
@@ -156,5 +162,5 @@
 
   FS.Armadura = { motivos: motivos, BITOLAS: BITOLAS, barrasPara: barrasPara, espacamentoPara: espacamentoPara,
     espacoLivre: espacoLivre, livreMinimo: livreMinimo, entradaDe: entradaDe,
-    resolver: resolver, areas: areas, opcoes: opcoes };
+    dimensionar: dimensionar, resolver: resolver, areas: areas, opcoes: opcoes };
 })(typeof window !== 'undefined' ? window : globalThis);

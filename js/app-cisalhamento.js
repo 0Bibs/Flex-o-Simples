@@ -81,7 +81,7 @@
   function pintaStatus() {
     var r = ultimo && ultimo.r, s = r ? r.atendimento : 'ERRO', nome = $('idElemento').value.trim(), u = op().unidade, g = r && r.governante;
     var selo = $('statusSit'); selo.textContent = r ? s : 'DADOS INVÁLIDOS'; selo.setAttribute('data-situacao', s);
-    $('statusEsq').textContent = 'Flexão Simples 1.2.0 / RV11' + (nome ? ' · ' + nome : '');
+    $('statusEsq').textContent = 'Flexão Simples 1.2.0 / RV12' + (nome ? ' · ' + nome : '');
     $('statusInd').textContent = g && Number.isFinite(g.razao) ? 'D/C = ' + G.fmt(g.razao) + ' · governa: ' + g.nome.toLowerCase() : '';
     $('statusDir').textContent = (u === 'kgf' ? 'kgf · kgf·m' : u === 'kn' ? 'kN · kN·m' : 'tf · tf·m') + ' · cm · MPa';
   }

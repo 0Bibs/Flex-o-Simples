@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   Flexão Simples — prancheta: vocabulário gráfico dos resumos (RV11)
+   Flexão Simples — prancheta: vocabulário gráfico dos resumos (RV12)
 
    Tipologia de folha técnica: Arial Narrow preta, traço fino, contorno da
    peça grosso, cota com risco oblíquo e valor em caixinha, chamada em círculo,
@@ -46,6 +46,7 @@
   ['adotado', 'calc', 'mín', 'nec'].forEach(function (k) { SUB['Aramo,' + k] = ['A', 'ramo,' + k]; }); SUB.Aramo = ['A', 'ramo'];
   SUB['εs′'] = ['ε′', 's']; SUB['σs′'] = ['σ′', 's']; SUB['εc2'] = ['ε', 'c2']; SUB['εcu'] = ['ε', 'cu']; SUB.W0 = ['W', '0']; SUB.Vsw = ['V', 'sw'];
   SUB.fctm = ['f', 'ct,m']; SUB.fctd = ['f', 'ctd']; SUB['fctk,inf'] = ['f', 'ctk,inf'];
+  SUB['As,princ'] = ['A', 's,princ']; SUB['As,ref'] = ['A', 's,ref']; SUB['ρs,mín'] = ['ρ', 's,mín'];
   SUB['TRd3,disponível'] = ['T', 'Rd3,disp']; SUB['st,máx'] = ['s', 't,máx']; SUB.st = ['s', 't'];
   var RX = new RegExp('(^|[^A-Za-zÀ-ÿ])(' + Object.keys(SUB).sort(function (a, b) { return b.length - a.length; }).join('|') +
     ')(?=$|[^A-Za-zÀ-ÿ′])', 'g');
@@ -185,7 +186,7 @@
       fim: function (h, nome) {
         h = Math.ceil(h);
         return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + h + '" viewBox="0 0 ' + W + ' ' + h +
-          '" role="img" aria-label="' + esc(nome) + '" data-revisao="RV11" data-resumo="horizontal"><style>text{font-family:' + FONTE +
+          '" role="img" aria-label="' + esc(nome) + '" data-revisao="RV12" data-resumo="horizontal"><style>text{font-family:' + FONTE +
           ';font-stretch:condensed;font-variant-numeric:tabular-nums}</style><defs>' +
           '<pattern id="hach" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><path d="M0 0 V7" stroke="#000" stroke-width="1.1"/></pattern>' +
           '<pattern id="hacf" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#fff"/><path d="M0 0 V9" stroke="#8c8c8c" stroke-width=".9"/></pattern></defs>' +

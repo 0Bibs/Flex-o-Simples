@@ -20,6 +20,8 @@
   function escreveTexto(id, texto) { var e = $(id); if (e) e.textContent = texto; }
   function marcado(nome) { return document.querySelector('input[name="' + nome + '"]:checked').value; }
 
+  function marcar(nome, v) { document.querySelector('input[name="' + nome + '"][value="' + v + '"]').checked = true; }
+
   function val(id) {
     if (Object.prototype.hasOwnProperty.call(valoresExatos, id)) return valoresExatos[id];
     return Entrada.numero($(id).value);
@@ -33,6 +35,7 @@
   function unidade() { return $('unidadeMomento').value; }
   function rotuloMomento() { return Entrada.rotulo(unidade()); }
   function momento(v) { return G.fmt(Entrada.doMotor(v, unidade())); }
+  function ehLaje() { return marcado('secao') === 'LAJE'; }
   function capacidade() { return marcado('operacao') === 'capacidade'; }
 
   /* βx,lim acompanha a classe do concreto (item 14.6.4.3: 0,45 até C50 e 0,35
@@ -48,7 +51,7 @@
     return {
       norma: $('norma').value, fck: val('fck'), fyk: val('fyk'), tipoAco: $('tipoAco').value,
       gammaC: val('gammaC'), gammaS: val('gammaS'), gammaF: val('gammaF'),
-      secao: marcado('secao'), bw: val('bw'), bf: val('bf'), hf: val('hf'), h: val('h'), d: val('d'), dl: val('dl'),
+      secao: marcado('secao') === 'T' ? 'T' : 'RET', laje: ehLaje() ? { tipo: $('tipoLaje').value, asPrincipal: val('asPrincipal') } : null, bw: val('bw'), bf: val('bf'), hf: val('hf'), h: val('h'), d: val('d'), dl: val('dl'),
       Msd: Entrada.paraMotor(val('msd'), unidade()),
       betaXLim: betaAuto ? FS.Norma.parametros(val('fck')).betaXLim : val('betaXLim'),
       armaduraDupla: $('usarDupla').checked, usarArmaduraMinima: $('usarMin').checked
@@ -75,6 +78,7 @@
       if (!(e.hf > 0)) a.push('Na seção T, informe hf maior que zero.');
       if (e.hf >= e.d + e.dl) a.push('hf deve ser menor que a altura da seção.');
     }
+    if (e.laje && e.laje.tipo === 'secundaria' && !(e.laje.asPrincipal > 0)) a.push('Informe As,princ, a armadura principal da laje, em cm²/m: a secundária depende dela.');
     if (!(e.betaXLim > 0 && e.betaXLim <= 1)) a.push('Informe βx,lim maior que zero e até 1.');
     if (!(e.gammaF > 0)) a.push('Informe γf maior que zero.');
     if (!capacidade() && !(e.Msd >= 0)) a.push('Informe MSd não negativo e oriente a seção com a face comprimida no topo.');
@@ -94,6 +98,9 @@
     document.body.setAttribute('data-modo-as', dist.modoAs);
     document.body.setAttribute('data-operacao', cap ? 'capacidade' : 'dimensionar');
     document.body.classList.toggle('secao-t', e.secao === 'T');
+    if (e.laje) document.body.setAttribute('data-laje', e.laje.tipo); else document.body.removeAttribute('data-laje');
+    escreveTexto('rotuloBw', e.laje ? 'Largura da faixa' : 'Largura da alma'); escreveTexto('refMinima', e.laje ? 'itens 17.3.5 e 19.3.3.2' : 'item 17.3.5');
+    $('notaLaje').hidden = true;
     ['msk', 'msd', 'gammaF'].forEach(function (id) { $(id).disabled = cap; });
     var erros = errosDe(e, dist);
     if (erros.length) return invalidar(erros);
@@ -132,7 +139,7 @@
       if (Number.isFinite(ev.dc)) ind = 'D/C = ' + G.fmt(ev.dc) + ' · governa: ' + ev.governante.toLowerCase();
     }
     var selo = $('statusSit'); selo.textContent = txt; selo.setAttribute('data-situacao', s);
-    escreveTexto('statusEsq', 'Flexão Simples 1.2.0 / RV11' + (nome ? ' · ' + nome : ''));
+    escreveTexto('statusEsq', 'Flexão Simples 1.2.0 / RV12' + (nome ? ' · ' + nome : ''));
     escreveTexto('statusInd', ind);
     escreveTexto('statusDir', rotuloMomento() + ' · cm · MPa');
     return s;
@@ -157,7 +164,14 @@
       t = (livre > 0 ? 'Espaço livre em uma camada: ' + G.fmt(livre) + (alerta ? ' < ' : ' ≥ ') + G.fmt(min) + ' cm.' : 'Não cabe em uma camada (mínimo entre barras: ' + G.fmt(min) + ' cm).') + (alerta ? ' Use mais camadas e reveja d.' : '') + ' Hipóteses: lateral igual a d′ e brita 1.';
     } else if (d.modoAs === 'esp') {
       alerta = Math.abs(e.bw - 100) > 1e-9;
-      t = alerta ? 'Área por metro de largura: use bw = 100 cm.' : 'Área em uma faixa de 1 m.' + (d.sugerido ? ' Sugestão até min(20 cm ; 2h), item 20.1.' : '');
+      t = alerta ? 'Área por metro de largura: use bw = 100 cm.' : 'Área em uma faixa de 1 m.' + (d.sugerido ? ' Sugestão até ' + (e.laje && e.laje.tipo === 'secundaria' ? '33 cm' : 'min(20 cm ; 2h)') + ', item 20.1.' : '');
+    }
+    if (e.laje && d.modoAs === 'esp') {
+      /* detalhamento do item 20.1: alerta, não critério de aprovação */
+      var lim = FS.Laje.espacamentoMaximo(e.laje, e.h), fora = [];
+      if (d.espacamento > lim + 1e-9) fora.push('s = ' + G.fmt(d.espacamento) + ' > ' + G.fmt(lim) + ' cm');
+      if (d.diamEsp > e.h * 10 / 8 + 1e-9) fora.push('Ø ' + G.cota(d.diamEsp) + ' > h/8 = ' + G.fmt(e.h * 10 / 8) + ' mm');
+      if (fora.length) { alerta = true; t = 'Fora do item 20.1: ' + fora.join(' ; ') + '. ' + t; }
     }
     var n = $('notaDistribuicao'); n.innerHTML = G.html(t); n.classList.toggle('alerta', alerta);
   }
@@ -199,6 +213,8 @@
     escreveTexto('outRhoMin', G.fmt(r.rhoMin * 100));
     escreveTexto('outMdMin', momento(r.MdMinTfm));
 
+    $('notaLaje').hidden = !r.laje;
+    if (r.laje) escreve('notaLaje', G.html('Mínima da Tabela 19.1: ' + (r.laje.parcelas.length > 1 ? 'máx(' + r.laje.parcelas.map(function (p) { return p.rotulo; }).join(' ; ') + ')' : r.laje.governa.rotulo) + '. Governa: ' + r.laje.governa.rotulo + ' = ' + G.fmt(r.asMin) + ' cm².'));
     sugestoes(sol); notaDaDistribuicao(sol);
     escreve('opcoesArmadura', tabelaOpcoes(sol));
     escreve('repDiagrama', FS.ResumoHorizontal.diagramaFlexao(r, Object.assign({ larguraGrafico: Painel.larguraCartao($('repDiagrama')) }, op)));
@@ -248,11 +264,28 @@
     ['msd', 'msk', 'gammaF'].forEach(function (id) {
       $(id).addEventListener('input', function () { sincronizarMomentos(id); calcular(); });
     });
-    ['fck', 'fyk', 'tipoAco', 'gammaC', 'gammaS', 'bw', 'bf', 'hf', 'betaXLim', 'norma', 'usarMin', 'usarDupla',
+    ['fck', 'fyk', 'tipoAco', 'gammaC', 'gammaS', 'bw', 'bf', 'hf', 'betaXLim', 'norma', 'usarMin', 'usarDupla', 'tipoLaje', 'asPrincipal',
       'nBarras', 'diamBarras', 'nBarrasL', 'diamBarrasL', 'diamEsp', 'espacamento', 'asArea', 'aslArea'].forEach(function (id) {
       $(id).addEventListener('input', calcular);
     });
-    document.querySelectorAll('input[name="secao"], input[name="modoAs"]').forEach(function (r) { r.addEventListener('change', calcular); });
+    document.querySelectorAll('input[name="modoAs"]').forEach(function (r) { r.addEventListener('change', calcular); });
+    /* a laje é calculada por faixa de 1 m, com barras espaçadas; ao sair, volta o que havia antes */
+    var antesDaLaje = null;
+    document.querySelectorAll('input[name="secao"]').forEach(function (s) {
+      s.addEventListener('change', function () {
+        if (ehLaje()) {
+          antesDaLaje = { bw: val('bw'), modoAs: marcado('modoAs') };
+          set('bw', 100);
+          /* na capacidade não há sugestão: sem espaçamento digitado, mantém o modo em uso */
+          if (!capacidade() || $('espacamento').value.trim()) marcar('modoAs', 'esp');
+        } else if (antesDaLaje) {
+          if (val('bw') === 100) set('bw', antesDaLaje.bw);
+          if (marcado('modoAs') === 'esp') marcar('modoAs', antesDaLaje.modoAs);
+          antesDaLaje = null;
+        }
+        calcular();
+      });
+    });
 
     /* na capacidade não há sugestão: a que estava em uso vira valor digitado */
     var emprestado = null;
@@ -319,6 +352,7 @@
     $(id).innerHTML = Armadura.BITOLAS.map(function (b) { return '<option value="' + b + '">' + G.cota(b) + '</option>'; }).join('');
     $(id).value = String(padrao);
   }
+  $('tipoLaje').innerHTML = FS.Laje.ORDEM.map(function (k) { return '<option value="' + k + '">' + FS.Laje.TIPOS[k].nome + '</option>'; }).join('');
   bitolas('diamBarras', 10); bitolas('diamBarrasL', 10); bitolas('diamEsp', 8);
   ligar();
   sincronizarBeta();

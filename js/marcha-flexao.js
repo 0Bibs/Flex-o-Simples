@@ -11,7 +11,7 @@
   function passos(r, op) {
     op = op || {};
     var cap = r.modo === 'AS_MRD', ev = FS.ResumoHorizontal.avaliarFlexao(r, op), q = ev.resultado;
-    var dim = cap ? null : r.modo === 'MSD_AS' ? r : op.dim || FS.Flexao.dimensionar(FS.Armadura.entradaDe(q, op));
+    var dim = cap ? null : r.modo === 'MSD_AS' ? r : op.dim || FS.Armadura.dimensionar(FS.Armadura.entradaDe(q, op));
     var ar = FS.Armadura.areas(r, q, Object.assign({}, op, dim ? { dim: dim } : {})), un = FS.EntradaFlexao.rotulo(op.unidade || 'kgfm');
     var M = function (v) { return f(FS.EntradaFlexao.doMotor(v, op.unidade || 'kgfm')) + ' ' + un; };
     var MPa = function (v) { return f(v * 10) + ' MPa'; }, kN = function (v) { return f(v) + ' kN'; }, P = [];
@@ -46,10 +46,20 @@
           'Equilíbrio de forças: o aço traciona o mesmo que o ' + (dupla ? 'concreto e As′ comprimem' : 'concreto comprime') + '. σs em kN/cm², pelo diagrama do aço com εs = ' + f(dim.epsS) + ' ‰.');
       }
     }
-    passo('Armadura mínima', ['Taxa: ' + f(q.rhoMinTab * 100) + ' %·Ac = ' + f(q.rhoMinTab * q.Ac) + ' cm²',
+    var ref = q.laje ? q.laje.referencia : q.asMin;
+    passo(q.laje ? 'Armadura mínima de referência' : 'Armadura mínima', ['Taxa: ' + f(q.rhoMinTab * 100) + ' %·Ac = ' + f(q.rhoMinTab * q.Ac) + ' cm²',
       'Md,mín = 0,8·W0·fctk,sup = 0,8·' + f(q.W0, 0) + '·' + f(q.fctkSup) + ' MPa = ' + M(q.MdMinTfm) + ' → ' + f(q.asMdMin) + ' cm²',
-      'As,mín = máx(' + f(q.rhoMinTab * q.Ac) + ' ; ' + f(q.asMdMin) + ') = ' + f(q.asMin) + ' cm²'],
+      (q.laje ? 'As,ref' : 'As,mín') + ' = máx(' + f(q.rhoMinTab * q.Ac) + ' ; ' + f(q.asMdMin) + ') = ' + f(ref) + ' cm²'],
       'O aço deve segurar o momento que fissura a seção, sem ruptura brusca. Vale a maior entre a Tabela 17.3 e a armadura para Md,mín (item 17.3.5.2.1). W0 em cm³.');
+    if (q.laje) {
+      var lj = q.laje, sec = lj.tipo === 'secundaria', fx = q.bw / 100, porM = Math.abs(fx - 1) > 1e-9 ? '·' + f(fx) + ' m' : '';
+      passo('Armadura mínima da laje', sec ? ['0,5·As,ref = 0,5·' + f(ref) + ' = ' + f(lj.parcelas[0].valor) + ' cm²',
+        '20 % da principal = 0,20·' + f(lj.asPrincipal) + ' cm²/m' + porM + ' = ' + f(lj.parcelas[1].valor) + ' cm²',
+        'Mínimo absoluto: 0,9 cm²/m' + porM + ' = ' + f(lj.parcelas[2].valor) + ' cm²',
+        'As,mín = máx(' + lj.parcelas.map(function (p) { return f(p.valor); }).join(' ; ') + ') = ' + f(q.asMin) + ' cm²'] :
+        ['As,mín = ' + (lj.fator === 1 ? 'As,ref' : f(lj.fator) + '·As,ref = ' + f(lj.fator) + '·' + f(ref)) + ' = ' + f(q.asMin) + ' cm²'],
+        lj.nome + '. ' + lj.porque + ' Tabela 19.1, item 19.3.3.2.');
+    }
     if (!cap && !ar.falha) passo('Armadura necessária', [op.usarMin === false ? 'As,nec = As,calc = ' + f(ar.nec) + ' cm² (mínima desativada)' : ar.nec > 0 ? 'As,nec = máx(As,calc ; As,mín) = máx(' + f(dim.asCalc) + ' ; ' + f(q.asMin) + ') = ' + f(ar.nec) + ' cm²' : 'MSd = 0 → As,nec = 0'],
       'É a área que a distribuição escolhida precisa cobrir.');
 

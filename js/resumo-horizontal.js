@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   Flexão Simples — resumos das duas abas (RV11)
+   Flexão Simples — resumos das duas abas (RV12)
 
    Leitura de cima para baixo, na ordem da decisão:
      1. a seção, com o estado resistente alinhado à mesma altura
@@ -48,7 +48,7 @@
   function cabecalho(a, op, modo, sit) {
     var ls = largura(sit, 19, 1) + 28;
     var y = a.para(M, 27, 'ELEMENTO — ' + (String(op.elemento || '').trim() || 'não informado'), a.W - 2 * M - ls - 20, 22, { b: 1 });
-    a.t(M, y - 5, modo + ' · NBR 6118:' + (op.norma || '2023') + ' · Flexão Simples 1.2.0 / RV11', 15.5, { cor: C.mudo });
+    a.t(M, y - 5, modo + ' · NBR 6118:' + (op.norma || '2023') + ' · Flexão Simples 1.2.0 / RV12', 15.5, { cor: C.mudo });
     a.selo(a.W - M, 10, sit); y += 5;
     a.l(M, y, a.W - M, y, { w: 2 }); return y + V;
   }
@@ -243,7 +243,7 @@
   }
 
   function grupoFlexao(r, q, op) {
-    var ar = FS.Armadura.areas(r, q, op), cap = r.modo === 'AS_MRD', nota = { adotado: distribuicao(op, q.As), min: ar.minGoverna === 'MdMin' ? 'para Md,mín' : 'taxa ρmín·Ac' };
+    var ar = FS.Armadura.areas(r, q, op), cap = r.modo === 'AS_MRD', nota = { adotado: distribuicao(op, q.As), min: ar.laje ? 'laje: ' + ar.laje.governa.rotulo : ar.minGoverna === 'MdMin' ? 'para Md,mín' : 'taxa ρmín·Ac' };
     if (!cap) nota.calc = 'MSd = ' + fmt(momento(q.MsdTfm, op)) + ' ' + rotM(op);
     ar.itens.forEach(function (i) { i.nota = nota[i.id]; });
     var L = [];
@@ -283,14 +283,20 @@
     /* 4: verificações */
     if (!cap) y = tabela(a, y, 'VERIFICAÇÕES DA SEÇÃO', ev.verificacoes.map(function (v) {
       var n = ITEM_FLEXAO[v.id] || [v.titulo, v.criterio], k = v.unidade === 'momento' ? function (z) { return fmt(momento(z, op)); } : function (z) { return fmt(z); };
-      return { nome: n[0], cond: n[1], item: n[2], dem: k(v.demanda), cap: k(v.capacidade), un: v.unidade === 'momento' ? un : v.unidade, dc: v.razao, fs: indices(v.demanda, v.capacidade, v.situacao).fs, sit: v.situacao };
+      return { nome: n[0], cond: n[1], item: v.id === 'minima' && q.laje ? '19.3.3.2' : n[2], dem: k(v.demanda), cap: k(v.capacidade), un: v.unidade === 'momento' ? un : v.unidade, dc: v.razao, fs: indices(v.demanda, v.capacidade, v.situacao).fs, sit: v.situacao };
     }));
     /* 5: dados */
     y = dados(a, y, [
       ['MATERIAIS', [['fck', fmt(q.fck, 0) + ' MPa'], ['fyk', fmt(q.fyk, 0) + ' MPa (tipo ' + q.tipoAco + ')'], ['γc', fmt(q.gammaC)], ['γs', fmt(q.gammaS)], ['γf', fmt(q.gammaF)], ['λ', fmt(q.lambda)], [q.etaC < 1 ? 'αc·ηc' : 'αc', fmt(q.alphaC * q.etaC)], ['fyd', fmt(q.fyd * 10) + ' MPa']]],
-      ['SEÇÃO', (q.secaoT ? [['Seção T'], ['bf', cota(q.bf)], ['hf', cota(q.hf)]] : [['Retangular']]).concat([['bw', cota(q.bw)], ['h', cota(q.h)], ['d', cota(q.d)], ['d′', cota(q.dl) + ' cm'], ['Ac', fmt(q.Ac, 0) + ' cm²'], ['ρmín', fmt(q.rhoMin * 100) + ' %'], ['Md,mín', fmt(momento(q.MdMinTfm, op)) + ' ' + un]])]]);
+      ['SEÇÃO', (q.secaoT ? [['Seção T'], ['bf', cota(q.bf)], ['hf', cota(q.hf)]] : [[q.laje ? 'Laje, faixa' : 'Retangular']]).concat([['bw', cota(q.bw)], ['h', cota(q.h)], ['d', cota(q.d)], ['d′', cota(q.dl) + ' cm'], ['Ac', fmt(q.Ac, 0) + ' cm²'], ['ρmín', fmt(q.rhoMin * 100) + ' %'], ['Md,mín', fmt(momento(q.MdMinTfm, op)) + ' ' + un]])]].concat(q.laje ? [['LAJE', dadosLaje(q)]] : []));
     y = avisos(a, y, (r.avisos || []).concat(q === r ? [] : q.avisos || []).filter(function (t) { return !/Armadura m[ií]nima governa/.test(t); }));
     return a.fim(conclusao(a, y, sit, cap ? 'Conclusão: sem demanda independente.' : 'Conclusão: ' + ev.situacao + ' aos critérios indicados · Governa: ' + String(ev.governante).toLowerCase() + '.', '10 N = 1 kgf · h = d + d′ · topo comprimido'), 'Resumo da flexão');
+  }
+  /* critério da Tabela 19.1 que produziu As,mín */
+  function dadosLaje(q) {
+    var l = q.laje;
+    return l.tipo === 'secundaria' ? [[l.nome], ['As,mín', 'máx(' + l.parcelas.map(function (p) { return p.rotulo; }).join(' ; ') + ')'], ['As,princ', fmt(l.asPrincipal) + ' cm²/m']] :
+      [[l.nome], ['ρs,mín', l.governa.rotulo + (l.fator === 1 ? '' : ' = ' + fmt(l.rhoS * 100) + ' %')], ['Tabela 19.1']];
   }
   function avisos(a, y, lista) {
     lista.filter(function (t, i, v) { return v.indexOf(t) === i; }).forEach(function (t) { y = a.para(M, y + 9, limpaAviso(t), a.W - 2 * M, 15.5, { cor: C.aviso, b: 1 }) - 9; });

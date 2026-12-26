@@ -49,6 +49,7 @@ test('os scripts sao carregados na ordem de dependencia', () => {
     'js/desenho-equilibrio.js',
     'js/desenho-dominios.js',
     'js/entrada-flexao.js',
+    'js/laje.js',
     'js/verificacao-flexao.js',
     'js/armadura.js',
     'js/prancheta.js',

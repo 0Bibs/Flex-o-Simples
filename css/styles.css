@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
-   Flexão Simples — folha de estilo única (RV11 · folha técnica)
+   Flexão Simples — folha de estilo única (RV12 · folha técnica)
 
    Organização:
    1. Tokens (cores, tipografia, medidas) e tema corporativo
@@ -249,6 +249,9 @@ output.resultado[data-situacao="NÃO ATENDE"] { background: var(--nao-f); color:
 /* linhas que dependem de uma escolha */
 .ln.so-t { display: none; }
 body.secao-t .ln.so-t { display: grid; }
+.ln.so-laje, .ln.so-secundaria { display: none; }
+body[data-laje] .ln.so-laje, body[data-laje="secundaria"] .ln.so-secundaria { display: grid; }
+.ln-laje { grid-template-columns: 58px minmax(0, 1fr); }
 .m-barras, .m-esp, .m-area { display: none; }
 body[data-modo-as="barras"] .m-barras, body[data-modo-as="esp"] .m-esp, body[data-modo-as="area"] .m-area { display: grid; }
 
